@@ -238,6 +238,7 @@ A small 5-minute game: the player takes the key, unlocks the door and goes north
 | File | Contents |
 | --- | --- |
 | `en/index.html` | English editor, including the assembled engine |
+| `FACS.html` | Czech and English version in one file, switched by the flags |
 | `en/README.md` | this guide |
 | `engine/engine_en.asm` | source code of the English engine (6502) |
 | `engine/asm6502.py` | a simple assembler used to build the engine |

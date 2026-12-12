@@ -237,6 +237,8 @@ Malá hra na 5 minut: hráč sebere klíč, odemkne dveře a projde na sever.
 | Soubor | Obsah |
 | --- | --- |
 | `index.html` | editor, včetně přeloženého enginu |
+| `FACS.html` | česká a anglická verze v jednom souboru, přepíná se vlaječkami |
+| `en/` | anglická verze editoru a návod |
 | `logo.png` | logo projektu |
 | `engine/engine.asm` | zdrojový kód enginu (6502) |
 | `engine/asm6502.py` | jednoduchý assembler, kterým se engine překládá |
