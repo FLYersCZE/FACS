@@ -2,43 +2,244 @@
 
 ![FLYers Adventure Construction Set](logo.png)
 
-Editor a engine pro tvorbu textových her (textovek) pro Atari 800 XE a 130 XE.
+FACS je editor textových her (textovek) pro Atari 800 XE a 130 XE. Hru v něm poskládáš z místností, předmětů a podmínek. Vyzkoušíš ji přímo v editoru a vyexportuješ jako soubor `.xex`, který spustíš na Atari nebo v emulátoru.
 
-Editor běží v prohlížeči, i na mobilu, a hotovou hru exportuje jako spustitelný soubor `.xex`.
+**Otevři na počítači nebo na telefonu: [flyerscze.github.io/FACS](https://flyerscze.github.io/FACS/)**
 
-## Spuštění
+Offline stačí stáhnout `index.html` a otevřít ho v prohlížeči. Logo i engine jsou uvnitř souboru, nic dalšího není potřeba.
 
-- **Online:** otevřete stránku projektu na GitHub Pages.
-- **Offline:** stáhněte `index.html` a otevřete ho v prohlížeči. Nic dalšího není potřeba.
+Editor si rozpracovanou hru průběžně ukládá v prohlížeči. Když ho zavřeš a znovu otevřeš ve stejném prohlížeči, hra tam bude. Pro jistotu si ale dělej zálohy do souboru (viz Ukládání a správa hry).
 
-Rozpracovaná hra se ukládá v prohlížeči. Jako zálohu ji můžete uložit a načíst ze souboru JSON.
+## Obsah
 
-## Co editor umí
+1. [Popis programu](#popis-programu)
+2. [Ukládání a správa hry](#ukládání-a-správa-hry)
+3. [Nastavení textovky a úvodní obrazovka](#nastavení-textovky-a-úvodní-obrazovka)
+4. [Místnosti a směry](#místnosti-a-směry)
+5. [Předměty](#předměty)
+6. [Podmínky (příznaky)](#podmínky-příznaky)
+7. [Akce u příkazů a přesuny předmětů](#akce-u-příkazů-a-přesuny-předmětů)
+8. [Seznam příkazů a vlastní slova](#seznam-příkazů-a-vlastní-slova)
+9. [Vyzkoušení a export do XEX](#vyzkoušení-a-export-do-xex)
+10. [Jak hra vypadá na Atari](#jak-hra-vypadá-na-atari)
+11. [Příklad: zamčené dveře](#příklad-zamčené-dveře)
+12. [Tipy](#tipy)
+13. [Soubory v repozitáři](#soubory-v-repozitáři)
 
-- místnosti, východy, předměty (nositelné i statické) a jejich stavy
-- podmínky (příznaky) a akce pro příkazy Vzít, Položit, Použít, Otevři, Zavři, Dej a Prozkoumat
-- přesuny předmětů (do inventáře, do místnosti, nikam) v akcích i v popiscích
-- úvodní obrazovku se scrollerem
-- limit inventáře a volbu, zda se mají vypisovat názvy místností
-- seznam příkazů s možností doplnit vlastní slova (třeba PODEJ k DEJ)
-- vlastní znakovou sadu (soubor 1024 B)
-- kartu „Hrát“ pro vyzkoušení hry přímo v editoru
-- export do XEX pro Atari 800 XE (64 KB) a 130 XE (přídavné banky paměti)
+## Popis programu
 
-## Hra na Atari
+Nahoře je **Název textovky**. Pojmenují se podle něj uložené a exportované soubory.
 
-- Nahoře běží scroller řízený přerušením (VBI).
-- Pod ním je textové okno na 25 řádků, text přibývá zespodu.
-- Dole je řádek `ZADEJ PRIKAZ:`.
-- Příkazy lze zkracovat, třeba `POU KLI` znamená `POUZIJ KLIC`. Hra příkaz vypíše celý.
+Pod ním jsou tři modrá zavírací menu: **Nastavení textovky**, **Ukládání a správa hry** a **Úvodní obrazovka**.
 
-## Struktura
+Pod čarou jsou záložky, ve kterých hru stavíš: **Místnosti, Předměty, Podmínky**, příkazy **Vzít, Položit, Použít, Otevři, Zavři, Dej**, dál **Seznam příkazů** a nakonec **Hrát**.
+
+<img src="docs/img/01_hlavni.png" alt="Horní část editoru" width="380">
+
+## Ukládání a správa hry
+
+Všechno kolem souborů najdeš v modrém menu **Ukládání a správa hry**.
+
+<img src="docs/img/02_ukladani.png" alt="Menu Ukládání a správa hry" width="380">
+
+| Tlačítko | Co dělá |
+| --- | --- |
+| Uložit | Stáhne celou hru jako soubor JSON. To je tvoje záloha. |
+| Načíst | Otevře dříve uložený soubor JSON a hru z něj obnoví. |
+| Import | Rozbalí pole pro JSON jako text: hru můžeš vypsat, zkopírovat nebo vložit z textu. Hodí se na telefonu, kde se soubory hůř přenášejí. |
+| XEX | Vyexportuje hru pro Atari 800 XE (64 KB). |
+| XEX 130XE | Vyexportuje hru pro Atari 130 XE. Texty se uloží do přídavných bank paměti, takže se vejde mnohem delší hra. |
+| Export | Otevře záložku se zdrojákem pro assembler MADS a s JSON projektu ke zkopírování. |
+
+Zálohuj tlačítkem **Uložit** po každé větší práci. Úložiště prohlížeče se dá smazat (vyčištěním dat prohlížeče), soubor JSON ne.
+
+## Nastavení textovky a úvodní obrazovka
+
+**Nastavení textovky** platí pro celou hru:
+
+- **Zobrazovat názvy místností:** když je zaškrtnuté, hra nad popisem místnosti vypíše její název. Odškrtni, pokud chceš jen popis.
+- **Maximální počet předmětů v inventáři:** 0 znamená bez omezení. Když je limit naplněný, hra na SEBER odpoví „TOLIK VECI NEPOBERES.“ Přesuny předmětů do inventáře limit nehlídá.
+- **Znaková sada:** soubor písma (přesně 1024 bajtů). Editor si ho uloží a použije v textovce. Tlačítkem Odebrat se vrátíš k písmu Atari.
+
+Barvy jsou pevné: černé pozadí a bílé písmo.
+
+**Úvodní obrazovka** se ukáže po spuštění hry a čeká na stisk klávesy. Stačí vyplnit jedno pole a úvodní obrazovka se zapne.
+
+| Pole | Poznámka |
+| --- | --- |
+| Scroller nahoře | Max. 70 znaků. Za tvůj text se automaticky připíše „FLYers Text Engine (c)2026 fly.atari.org“. Scroller běží i během hry. |
+| Název (3 řádky) | Na střed obrazovky. |
+| Autoři a datum (6 řádků) | Na střed. |
+| Volné řádky (7 řádků) | Na střed, každý max. 40 znaků. |
+
+Prázdný řádek se ve hře ukáže jako mezera, takže s ním můžeš rozvrhnout text.
+
+## Místnosti a směry
+
+V záložce **Místnosti** tlačítkem **+ Místnost** přidáš místnost a v poli **Startovní místnost** vybereš, kde hra začíná.
+
+Každá místnost má:
+
+- **ID (bez mezer):** krátký kód, třeba `01` nebo `sklep`. Podle něj se na místnost odkazují směry a předměty.
+- **Název:** vypíše se ve hře nad popisem (pokud je zapnuté Zobrazovat názvy místností).
+- **Popis místnosti (základní popisek):** text, který hráč uvidí, když do místnosti vejde nebo napíše SITUACE.
+- **+ Další popisek:** jiný text místnosti, který platí jen za určitých podmínek. Když podmínky platí, nahradí základní popis. Platí poslední popisek v seznamu, jehož podmínky jsou splněné. Další popisek může mít i **Přesuny předmětů** (třeba po rozsvícení se v místnosti objeví bedna).
+
+**Směry** jsou sever, jih, východ, západ, nahoru a dolů. U každého směru nastavíš:
+
+- **Cíl:** místnost, kam směr vede.
+- **Podmínky směru:** cesta platí, jen když jsou splněné (třeba odemčené dveře).
+- **Zpráva, když cesta neplatí:** co hra napíše, když podmínky splněné nejsou, třeba „DVERE JSOU ZAMCENE!“.
+
+<img src="docs/img/03_mistnost.png" alt="Místnost se směrem na sever s podmínkou" width="380">
+
+## Předměty
+
+V záložce **Předměty** jsou dva druhy předmětů:
+
+- **Nositelný** (klíč, lampa, mince): hráč ho může sebrat, položit a dát.
+- **Statický** (dveře, truhla, socha): zůstává v místnosti, dá se jen prozkoumat, použít, otevřít a zavřít.
+
+U předmětu vyplňuješ:
+
+- **Příznak:** výchozí stav předmětu, nastaví se při startu hry. Doporučený tvar je tři písmena názvu a číslo, třeba `kli0`. Dokud chybí, pole svítí červeně.
+- **Název (jak se píše do hry):** slovo, které hráč napíše, třeba KLIC. Bez háčků a čárek.
+- **Popisek:** co hra vypíše na PROZKOUMEJ.
+- **Umístění:** kde předmět je na začátku hry: v místnosti, u hráče (INV), nebo nikde. Předmět „nikde“ se může později objevit přesunem.
+
+**Další popisky (Prozkoumat)** jsou jiné texty pro PROZKOUMEJ, které platí jen za určitých podmínek. Platí poslední popisek, jehož podmínky jsou splněné. Popisek může nastavit **Vzniklé podmínky** a mít **Přesuny předmětů** (prozkoumáš truhlu a najdeš kompas).
+
+**Další možnost předmětu** mění název a popis předmětu podle příznaku. Příklad: KLIC s příznakem `kli1` se změní na ZLOMENY KLIC. Platí poslední možnost, jejíž příznak je nastavený.
+
+<img src="docs/img/04_predmet.png" alt="Statický předmět DVERE s další možností" width="380">
+
+Ve hře se předměty v místnosti vypisují jako „VIDIS ZDE: …“, prázdná místnost jako „VIDIS ZDE: NIC.“ Inventář hra vypíše jako „MAS U SEBE: …“.
+
+## Podmínky (příznaky)
+
+Příznak je vypínač, který si hra pamatuje: buď platí, nebo neplatí. Pomocí příznaků hra ví, že jsou dveře odemčené, lampa rozsvícená nebo klíč zlomený.
+
+- **Kde příznak vznikne:** při startu (příznak předmětu, třeba `kli0`), nebo když se provede akce či další popisek, který ho má ve **Vzniklých podmínkách**.
+- **Kde se příznak hlídá:** v podmínkách akcí, popisků a směrů. Musí platit všechny podmínky najednou.
+- **Příznaky jednoho předmětu se vylučují:** když se nastaví `kli1`, příznak `kli0` se sám zruší. Tak se předmět přepne do nového stavu.
+
+Záložka **Podmínky** ukazuje všechny příznaky ve hře a kde se používají. Můžeš tu přidat i vlastní příznak, který nepatří žádnému předmětu (třeba `svetlo`).
+
+Tip: pojmenovávej příznaky podle předmětu a stavu (`dve0` zamčené, `dve1` odemčené). V nabídkách je pak hned jasné, co znamenají.
+
+## Akce u příkazů a přesuny předmětů
+
+Záložky **Vzít, Položit, Použít, Otevři, Zavři a Dej** určují, co se stane, když hráč příkaz použije na předmět. Akce jsou seskupené podle předmětu. Ve Vzít, Položit a Dej jsou jen nositelné předměty.
+
+Každá akce má:
+
+| Pole | Význam |
+| --- | --- |
+| Předmět | Na co hráč příkaz použije. |
+| Musíš mít u sebe | Akce platí, jen když má hráč předmět v inventáři. |
+| Kombinace s dalším předmětem | Pro POUZIJ X NA Y, třeba klíč na dveře. |
+| Kde používáš | Jen v určité místnosti, nebo kdekoli. |
+| Podmínky akce | Příznaky, které musí platit. |
+| Text akce | Co hra vypíše. |
+| Vzniklé podmínky | Příznaky, které akce nastaví. |
+| Přesuny předmětů | Předměty, které akce přesune: do inventáře, do místnosti, nebo nikam. |
+
+<img src="docs/img/05_akce.png" alt="Akce v záložce Použít: klíč na dveře" width="380">
+
+**Pořadí akcí:** akce se berou odzadu, takže ta níž v seznamu má přednost. Akci s podmínkou dej pod akci bez podmínky.
+
+**Přesuny předmětů** najdeš v akcích a v dalších popiscích předmětů i místností. Předmět vybereš ze seznamu nebo napíšeš jeho název. Do inventáře nebo do místnosti se přesune jen předmět, který je zrovna nikde, takže odměna vznikne jen jednou. Zmizet (nikde) může předmět odkudkoli.
+
+## Seznam příkazů a vlastní slova
+
+Záložka **Seznam příkazů** ukazuje všechny příkazy, kterým hra rozumí. Každý je zavírací menu: v nadpisu je hlavní tvar, v závorce vestavěné zkratky a počet slov, která jsi doplnil.
+
+| Příkaz | Vestavěné tvary |
+| --- | --- |
+| SEVER, JIH, VYCHOD, ZAPAD, NAHORU, DOLU | S, J, V, Z, N, D |
+| SITUACE | |
+| INVENTAR | I |
+| SEBER | VEZMI |
+| POLOZ, POUZIJ, PROZKOUMEJ | |
+| OTEVRI, ZAVRI | OTEVRIT, ZAVRIT |
+| DEJ | DAT |
+| POMOC | HELP |
+
+Po rozkliknutí máš pět políček „další výraz“. Do každého napiš jedno slovo bez háčků, třeba u DEJ `PODEJ` a `VENUJ`, u SITUACE `CEKEJ`. Takové slovo dělá přesně totéž co hlavní příkaz.
+
+- Slova jdou zkracovat na začátek, aspoň 3 písmena: `POU KLI` znamená POUZIJ KLIC.
+- Vestavěná slova mají při zkracování přednost.
+- Když slovo patří jinému příkazu nebo obsahuje něco jiného než písmena, editor to červeně označí a do hry ho nedá.
+
+<img src="docs/img/06_prikazy.png" alt="Seznam příkazů s doplněnými slovy" width="380">
+
+## Vyzkoušení a export do XEX
+
+Záložka **Hrát** spustí hru přímo v editoru (Testovací hra). Píšeš příkazy jako na Atari a hned vidíš, jestli akce, podmínky a přesuny fungují. Hru tu klidně zkoušej po každé změně.
+
+Tlačítko **Hrát znovu od začátku** vrátí zkušební hru na start, rozpracovanou textovku nemaže. Na první klik se změní na „Opravdu začít znovu?“ a teprve druhý klik hru restartuje.
+
+<img src="docs/img/07_hrat.png" alt="Záložka Hrát s ukázkovou hrou" width="380">
+
+Když je hra hotová:
+
+1. Otevři menu **Ukládání a správa hry**.
+2. Klikni na **XEX** (Atari 800 XE), nebo na **XEX 130XE**, když je hra dlouhá.
+3. Stažený soubor `.xex` spusť na Atari, nebo v emulátoru (Altirra, Atari800, emulátor na telefonu). V emulátoru se otevírá jako binární soubor nebo program.
+
+Výsledek exportu ukáže záložka **Export** (v menu Ukládání a správa hry): velikost souboru, upozornění na drobnosti (třeba přesouvaný předmět, který ve hře není), nebo „XEX se nepodařil“ i s důvodem, třeba příliš dlouhý scroller.
+
+## Jak hra vypadá na Atari
+
+Obrazovka je rozdělená shora dolů takhle:
+
+1. **Scroller:** běžící text z úvodní obrazovky. Jede pořád dokola, i během hry.
+2. Prázdný řádek.
+3. **Textové okno (25 řádků):** nový text přibývá dole a starší odjíždí nahoru.
+4. Prázdný řádek.
+5. **Řádek pro příkazy:** `ZADEJ PRIKAZ:` a kurzor. Vejde se 25 znaků.
+
+<img src="docs/img/08_atari_uvod.png" alt="Úvodní obrazovka na Atari" width="380"> <img src="docs/img/09_atari_hra.png" alt="Herní obrazovka na Atari" width="380">
+
+Výpis místnosti vypadá takhle:
+
+```
+SKLEP
+JSI VE SKLEPE.
+
+MOZNE SMERY: SEVER
+VIDIS ZDE: KLIC.
+
+>SEBER KLIC
+```
+
+Po Returnu hra zopakuje příkaz do textu v plném tvaru: zkrácené `pou kli` vypíše jako `>POUZIJ KLIC` a pod něj odpověď. Neznámý příkaz zopakuje, jak byl napsán, a odpoví „TOMU NEROZUMIM.“
+
+## Příklad: zamčené dveře
+
+Malá hra na 5 minut: hráč sebere klíč, odemkne dveře a projde na sever.
+
+1. **Místnosti:** přidej `01` Sklep a `02` Chodba. Startovní místnost je `01`.
+2. **Směr:** ve Sklepu nastav sever, cíl `02`, podmínku směru `dve1` a zprávu „Dvere jsou zamcene!“.
+3. **Předměty:** nositelný KLIC ve Sklepu (příznak `kli0`) a statické DVERE ve Sklepu (příznak `dve0`). U dveří přidej Další možnost: příznak `dve1`, název OTEVRENE DVERE.
+4. **Akce v Použít:** předmět KLIC, kombinace DVERE, podmínka `dve0`, text „Odemcel jsi dvere.“, vzniklá podmínka `dve1`.
+5. **Hrát:** napiš `SEBER KLIC`, `POU KLI NA DVE` a `S`. Hráč se ocitne v Chodbě.
+
+## Tipy
+
+- Názvy předmětů a slova piš bez háčků a čárek, hra je stejně vypíše velkými písmeny.
+- Vybírej názvy, které se liší v prvních 3 písmenech, aby zkratky (`KLI`, `DVE`) byly jednoznačné.
+- Akci s podmínkou dej v seznamu níž než akci bez podmínky.
+- Po každé změně hru zkus v záložce Hrát a občas ulož zálohu (Uložit).
+
+## Soubory v repozitáři
 
 | Soubor | Obsah |
-|---|---|
+| --- | --- |
 | `index.html` | editor, včetně přeloženého enginu |
 | `logo.png` | logo projektu |
 | `engine/engine.asm` | zdrojový kód enginu (6502) |
 | `engine/asm6502.py` | jednoduchý assembler, kterým se engine překládá |
+| `docs/img/` | obrázky k tomuto návodu |
 
 © 2026 FLYers
