@@ -148,6 +148,7 @@ START:  LDA #1
         LDA #$FF
         STA $D301
         JSR CLRSCR
+        JSR SETFNT
         JSR SETSCR
         LDA $400A
         STA FLGL
@@ -608,6 +609,32 @@ RMEND:  LDA MVSAV
         JSR ITREC
 RMX:    RTS
 MVSAV:  .BYTE 0
+
+; SETFNT: vlastní znaková sada autora (ukazatel na $4012, 1024 B) se zkopíruje na $B000 a zapne (CHBAS $2F4)
+SETFNT: LDA $4012
+        ORA $4013
+        BEQ SFX
+        LDA $4012
+        STA SRCL
+        LDA $4013
+        STA SRCH
+        LDA #$00
+        STA CP2L
+        LDA #$B0
+        STA CP2H
+        LDX #4
+SFN1:   LDY #0
+SFN2:   LDA (SRCL),Y
+        STA (CP2L),Y
+        INY
+        BNE SFN2
+        INC SRCH
+        INC CP2H
+        DEX
+        BNE SFN1
+        LDA #$B0
+        STA $2F4
+SFX:    RTS
 
 ; ---- inventář ----
 INV:    LDA #0
@@ -1200,11 +1227,11 @@ TXCONV: LDA TXMODE
         LDA TXSH
         CMP #$20
         BCC TXPACK
-        CMP #$38
+        CMP #$39
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$DF
+        CMP #$1A
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
