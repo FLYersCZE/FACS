@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FLYers Adventure Construction Set ver. 1.147</title>
+<title>FLYers Adventure Construction Set ver. 1.148</title>
 <style>
 :root{--bg:#f6f4ef;--fg:#222;--card:#fff;--acc:#2a6fdb;--line:#d8d4c8;--mono:ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1b1c20;--fg:#e8e8ee;--card:#25262c;--acc:#6aa3ff;--line:#3a3c45}}
@@ -41,7 +41,7 @@ summary b{color:var(--acc);font-weight:700}
 </head>
 <body>
 <header>
-  <h1 style="flex:0 0 100%">FLYers Adventure Construction Set <span style="font-weight:normal;font-size:0.55em">ver. 1.147</span></h1>
+  <h1 style="flex:0 0 100%">FLYers Adventure Construction Set <span style="font-weight:normal;font-size:0.55em">ver. 1.148</span></h1>
   <label for="title" style="flex:0 0 100%;margin-top:14px;font-weight:bold">Název textovky</label>
   <input data-k="title" id="title" placeholder="Název hry">
   <details id="setBox" style="flex:0 0 100%;margin-top:6px"><summary><b>Nastavení textovky</b></summary>
@@ -334,13 +334,15 @@ const CMDS=[['sever',1,'SEVER','S'],['jih',2,'JIH','J'],['vychod',3,'VYCHOD','V'
   ['help',12,'POMOC','HELP'],['prozkoumej',13,'PROZKOUMEJ','X'],['otevri',14,'OTEVRI','OTEVRIT'],['zavri',15,'ZAVRI','ZAVRIT'],['dej',16,'DEJ','DAT']];
 const CMD_BUILTIN=CMDS.flatMap(c=>[c[2],...c[3].split(',').map(w=>w.trim()).filter(Boolean)]);
 // vlastní slova autora: {slovo: [klíč, číslo]}; chyby jdou do pole warn (kolize s vestavěným nebo jiným slovem)
-function userWords(warn){
-  const out={}, sl=S.slova||{};
-  CMDS.forEach(([k,no])=>String(sl[k]||'').split(/[,\s]+/).forEach(w0=>{
-    const w=norm(w0).toUpperCase(); if(!w) return;
-    if(!/^[A-Z]+$/.test(w)){warn&&warn.push('slovo „'+w0+'“ smí mít jen písmena'); return;}
-    if(CMD_BUILTIN.includes(w)){warn&&warn.push('slovo „'+w+'“ už patří vestavěnému příkazu'); return;}
-    if(out[w]&&out[w][0]!==k){warn&&warn.push('slovo „'+w+'“ je zadané u dvou příkazů'); return;}
+function cmdWords(k){const v=(S.slova||{})[k]; return (Array.isArray(v)?v:String(v||'').split(/[,\s]+/)).map(x=>String(x||'').trim()).filter(Boolean);}
+function userWords(warn,byKey){
+  const out={};
+  CMDS.forEach(([k,no])=>cmdWords(k).forEach(w0=>{
+    const w=norm(w0).toUpperCase(); let m='';
+    if(!/^[A-Z]+$/.test(w)) m='slovo „'+w0+'“ smí mít jen písmena';
+    else if(CMD_BUILTIN.includes(w)) m='slovo „'+w+'“ už patří vestavěnému příkazu';
+    else if(out[w]&&out[w][0]!==k) m='slovo „'+w+'“ je zadané u dvou příkazů';
+    if(m){warn&&warn.push(m); if(byKey)(byKey[k]=byKey[k]||[]).push(m); return;}
     out[w]=[k,no];
   }));
   return out;
@@ -776,14 +778,18 @@ const PLAY_BTNS=VERBS.map(v=>[v.id,v.name]);
 // Seznam příkazů: co hráč může psát, a vlastní další slova autora ke každému příkazu
 function vCmds(){
   if(!S.slova||typeof S.slova!=='object') S.slova={};
-  const w=[]; userWords(w);
-  const rows=CMDS.map(([k,no,main,alt])=>`<tr><td style="padding:6px 8px;vertical-align:top"><b>${main}</b>${no>=9&&no!==12?' <span class="hint">předmět</span>':''}</td><td style="padding:6px 8px;vertical-align:top">${alt||'—'}</td><td style="padding:6px 8px"><input data-p="${pa(['slova',k])}" value="${esc(S.slova[k]||'')}" placeholder="např. ${k==='dej'?'PODEJ, VENUJ':'další slova'}" style="width:100%;min-width:120px"></td></tr>`).join('');
+  // každý příkaz má pole slov; starší zápis s čárkami se rozdělí do políček
+  CMDS.forEach(([k])=>{const w=cmdWords(k); const n=Math.max(5,w.length); const a=Array.isArray(S.slova[k])?S.slova[k]:w; while(a.length<n) a.push(''); S.slova[k]=a;});
+  const byKey={}; userWords(null,byKey);
+  const blocks=CMDS.map(([k,no,main,alt])=>{
+    const key='cmd|'+k, n=cmdWords(k).length;
+    const fields=S.slova[k].map((x,j)=>`<input data-p="${pa(['slova',k,j])}" value="${esc(x||'')}" placeholder="další výraz" style="display:block;width:100%;max-width:320px;margin:4px 0">`).join('');
+    const err=(byKey[k]||[]).map(m=>`<div style="color:#b3261e">${esc(m)}</div>`).join('');
+    return `<details class="card" data-vgrp="${esc(key)}" ${openGroups.has(key)?'open':''}><summary><b>${main}</b>${alt?' ('+alt+')':''}${n?' – doplněno '+n:''}</summary>
+      <div class="hint">Další výrazy si můžete doplnit pod příkazem.${no>=9&&no!==12?' Příkaz se píše s předmětem.':''}</div>${err}${fields}</details>`;
+  }).join('');
   return `<div class="card"><h3>Seznam příkazů</h3>
-    <p class="hint">Tyhle příkazy hráč může psát. Slova jdou zkracovat na začátek (aspoň 3 písmena), třeba POU KLI znamená POUZIJ KLIC. Do sloupce „Další slova“ můžeš dopsat vlastní slova oddělená čárkou, bez háčků a čárek. Udělají přesně to samé jako hlavní příkaz.</p>
-    ${w.length?`<p style="color:#b3261e">${w.map(esc).join('<br>')}</p>`:''}
-    <div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%">
-    <tr><th style="text-align:left;padding:6px 8px">Příkaz</th><th style="text-align:left;padding:6px 8px">Zkratky a další tvary</th><th style="text-align:left;padding:6px 8px">Další slova</th></tr>
-    ${rows}</table></div></div>`;
+    <p class="hint">Tyhle příkazy hráč může psát. Slova jdou zkracovat na začátek (aspoň 3 písmena), třeba POU KLI znamená POUZIJ KLIC. Další výrazy pište bez háčků a čárek, do každého políčka jedno slovo. Udělají přesně to samé jako hlavní příkaz.</p></div>${blocks}`;
 }
 function vPlay(){
   if(!S.rooms.length) return '<p>Nejdřív přidej místnosti v záložce Místnosti.</p>';
@@ -1018,7 +1024,7 @@ function handle(e){
     else setAt(p, t.type==='checkbox'?t.checked:t.value);
     save();
     // Po potvrzení příznaku se seznamy výběru podmínek překreslí, aby se nový příznak objevil.
-    if(e.type==='change' && /(flag|setFlag)$/.test(String(p[p.length-1]))) render();
+    if(e.type==='change' && (/(flag|setFlag)$/.test(String(p[p.length-1]))||p[0]==='slova')) render();
     return;
   }
 }
