@@ -1,0 +1,2710 @@
+; Textovka – engine v1 (místnosti, směry, situace, inventář, sebrat, položit)
+; Data na $3000: NROOMS, START, NITEMS; místnosti od $3010 (8 B: N,S,E,W,U,D,descLo,descHi)
+; předměty od $3100 (8 B: místo, nameLo, nameHi, descLo, descHi, 0, 0, 0)
+CIOV    = $E456
+ICCOM   = $0342
+ICBAL   = $0344
+ICBAH   = $0345
+ICBLL   = $0348
+ICBLH   = $0349
+ICAX1   = $034A
+ICAX2   = $034B
+INBUF   = $0600
+INB1    = $0601
+INB2    = $0602
+INB3    = $0603
+CUR     = $80
+PTR     = $81
+PTRH    = $82
+VERB    = $84
+LEN     = $87
+ITI     = $88
+FLAG    = $89
+RP      = $A4
+RPH     = $A5
+IR      = $8B
+IRH     = $8C
+NP      = $8F
+NPH     = $90
+KK      = $91
+TMP     = $92
+WLEN    = $93
+WSTART  = $8A
+NOFF    = $8D
+NLEN    = $8E
+TP      = $95
+ITEMBL  = $A0
+ITEMBH  = $A1
+ITPL    = $A2
+ITPH    = $A3
+ROOMBL  = $A6
+ROOMBH  = $A7
+ROFFL   = $A8
+ROFFH   = $A9
+HI32    = $AB
+RULEBL  = $AC
+RULEBH  = $AD
+RUL_L   = $B2
+RUL_H   = $B3
+BESTL   = $B4
+BESTH   = $B5
+RPL2    = $B6
+RPH2    = $B7
+PWPL    = $B8
+PWPH    = $B9
+PORTB   = $D301
+FLGL    = $BA
+FLGH    = $BB
+FYS     = $BC
+TXSL    = $D2
+TXSH    = $D3
+PWBK    = $D4
+SRCL    = $D5
+SRCH    = $D6
+CPL     = $C4
+CPH     = $C5
+CP2L    = $C6
+CP2H    = $C7
+TLPL    = $C0
+TLPH    = $C1
+SCRL    = $C2
+SCRH    = $C3
+TPH     = $96
+WP      = $97
+WPH     = $98
+NROOMS  = $4000
+STARTR  = $4001
+NITEMS  = $4002
+ROOMS   = $4010
+; (zrušeno: ITEMS)
+XCTAB   = $4600
+XCP     = $D4
+XCPH    = $D5
+CDP     = $D6
+CDPH    = $D7
+CY      = $D8
+TMP2    = $D9
+NEWR    = $DA
+DIRX    = $DB
+PWIDX   = $9A
+PWLEN   = $9C
+PWCOL   = $EC
+PWK     = $ED
+RV      = $E6
+BESTS   = $E9
+BESTR   = $EA
+SCORE   = $EB
+ROOMXNM = $4303
+ROOMXNMH = $4304
+; (zrušeno: ITXTP)
+R2_WHERE = $4A00
+R2_INV  = $4A01
+R2_FLAG2 = $4A02
+TKI     = $E8
+CHFL    = $9D
+CHOSL   = $9E
+CHOSH   = $9F
+ROOMXN  = $4300
+ROOMXL  = $4301
+ROOMXH  = $4302
+; (zrušeno: ITXPOP)
+; (zrušeno: ITXPOPL)
+; (zrušeno: ITXPOPH)
+FSAVE   = $E4
+SCNT    = $E2
+SPTR    = $E0
+SPTRH   = $E1
+; (zrušeno: ITXBF)
+; (zrušeno: ITXNST)
+; (zrušeno: ITXSTL)
+; (zrušeno: ITXSTH)
+N2OFF   = $DC
+N2LEN   = $DD
+I1      = $DE
+I2      = $DF
+NRULES  = $4003
+RULES   = $4900
+R_VERB  = $4900
+R_ITEM  = $4901
+R_ITEM2 = $4902
+R_CONDLO = $4903
+R_CONDHI = $4904
+R_TEXTLO = $4905
+R_TEXTHI = $4906
+R_FLAG  = $4907
+
+        .ORG $2000
+START:  LDA #1
+        STA $2F0
+        LDA $400C
+        AND #$01
+        STA TXMODE
+        LDA $400C
+        AND #$FC
+        STA $2C6
+        STA $2C8
+        LDA #$0E
+        STA $2C5
+        LDA #$FF
+        STA $D301
+        JSR CLRSCR
+        JSR SETFNT
+        JSR SETSCR
+        LDA $400A
+        STA FLGL
+        LDA $400B
+        STA FLGH
+        LDA $4008
+        STA RULEBL
+        LDA $4009
+        STA RULEBH
+        LDA $4004
+        STA ROOMBL
+        LDA $4005
+        STA ROOMBH
+        LDA $4006
+        STA ITEMBL
+        LDA $4007
+        STA ITEMBH
+        LDA #0
+        STA $52
+        LDA #39
+        STA $53
+        LDX #0
+        LDA #3
+        STA ICCOM
+        LDA #<EFILE
+        STA ICBAL
+        LDA #>EFILE
+        STA ICBAH
+        LDA #12
+        STA ICAX1
+        LDA #0
+        STA ICAX2
+        JSR CIOV
+        LDX #$10
+        LDA #12
+        STA ICCOM,X
+        JSR CIOV
+        LDX #$10
+        LDA #3
+        STA ICCOM,X
+        LDA #<KFILE
+        STA ICBAL,X
+        LDA #>KFILE
+        STA ICBAH,X
+        LDA #4
+        STA ICAX1,X
+        LDA #0
+        STA ICAX2,X
+        JSR CIOV
+        JSR SETSCR
+        JSR BUILDV
+        JSR CLRSCR
+        LDA STARTR
+        STA CUR
+        LDA #0
+        STA ITI
+BF1:    LDA ITI
+        CMP NITEMS
+        BCS BFEND
+        JSR ITREC
+        LDA IR
+        TAX
+        LDY #8
+        LDA (IR),Y
+        CMP #255
+        BEQ BFN
+        JSR SETFLG
+BFN:    INC ITI
+        JMP BF1
+BFEND:  LDA $400E
+        ORA $400F
+        BEQ NOTIT
+        LDA $400E
+        STA TLPL
+        LDA $400F
+        STA TLPH
+        JSR TITLE
+NOTIT:  LDA #1
+        STA VON
+        JSR LOOK
+MAIN:   JSR GETLINE
+        JSR PARSE
+        JSR ECHO
+        JSR DISPATCH
+        JMP MAIN
+
+DISPATCH:
+        LDA LEN
+        BEQ DSPRET
+        LDA VERB
+        BNE DSP1
+        LDA #<M_NOTU
+        STA PTR
+        LDA #>M_NOTU
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+DSPRET: RTS
+DSP1:   CMP #7
+        BCS DSP2
+        JMP DOMOVE
+DSP2:   CMP #7
+        BNE DSP3
+        JMP LOOK
+DSP3:   CMP #8
+        BNE DSP4
+        JMP INV
+DSP4:   CMP #9
+        BNE DSP5
+        JMP DOTAKE
+DSP5:   CMP #11
+        BNE DSP5A
+        JMP USE
+DSP5A:  CMP #14
+        BNE DSP5B
+        JMP USE
+DSP5B:  CMP #15
+        BNE DSP5C
+        JMP USE
+DSP5C:  CMP #16
+        BNE DSP6
+        JMP USE
+DSP6:   CMP #12
+        BNE DSP7
+        JMP HELP
+DSP7:   CMP #13
+        BNE DSP8
+        JMP DOPROZ
+DSP8:   JMP DODROP
+
+DOLOOK: JMP LOOK
+DOINV:  JMP INV
+
+DOMOVE: LDA VERB
+        SEC
+        SBC #1
+        STA DIRX
+        TAY
+        JSR ROOMREC
+        LDA (RP),Y
+        BNE DM0
+        LDA #<M_NOWAY
+        STA PTR
+        LDA #>M_NOWAY
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+DM0:    STA NEWR
+        LDX DIRX
+        JSR XCREC
+        LDY #0
+        LDA (XCP),Y
+        STA CDP
+        INY
+        LDA (XCP),Y
+        STA CDPH
+        JSR CONDOK
+        BNE DM1
+        LDY #12
+        LDA (XCP),Y
+        STA PTR
+        INY
+        LDA (XCP),Y
+        STA PTRH
+        ORA PTR
+        BNE DM2
+        LDA #<M_LOCKED
+        STA PTR
+        LDA #>M_LOCKED
+        STA PTRH
+DM2:    JSR PRSTR
+        JMP NEWLINE
+DM1:    LDA NEWR
+        STA CUR
+        JMP LOOK
+
+DOTAKE: LDA NLEN
+        BNE TK0
+        LDA #<M_TAKEWHAT
+        STA PTR
+        LDA #>M_TAKEWHAT
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+TK0:    LDA #0
+        STA ITI
+TK1:    LDA ITI
+        CMP NITEMS
+        BCC TK1A
+        JMP TKNO
+TK1A:
+        JSR ITREC
+        LDY #0
+        LDA (IR),Y
+        CMP CUR
+        BNE TKN
+        JSR SETNP
+        JSR MATCH
+        BNE TKHIT
+        JSR SETBASE
+        JSR MATCH
+        BEQ TKN
+TKHIT:  LDA IR
+        TAX
+        LDY #15
+        LDA (IR),Y
+        BEQ TKOK
+        LDA #<M_STAT
+        STA PTR
+        LDA #>M_STAT
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+TKOK:   LDA $400D
+        BEQ TKOK2
+        JSR INVCNT
+        CMP $400D
+        BCC TKOK1
+        LDA #<M_FULL
+        STA PTR
+        LDA #>M_FULL
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+TKOK1:  LDA IR
+        TAX
+TKOK2:  LDY #0
+        LDA #255
+        STA (IR),Y
+        LDA #9
+        JSR RULEITEM
+        BEQ TKDEFP
+        JMP NEWLINE
+TKDEFP: LDA #<M_TAKEN
+        STA PTR
+        LDA #>M_TAKEN
+        STA PTRH
+        JSR PRSTR
+        JSR SETPTRNAME
+        JSR PRSTR
+        LDA #<M_DOT
+        STA PTR
+        LDA #>M_DOT
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+TKN:    INC ITI
+        JMP TK1
+TKNO:   LDA #<M_NOHERE
+        STA PTR
+        LDA #>M_NOHERE
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+
+DODROP: LDA NLEN
+        BNE DD0
+        LDA #<M_DROPWHAT
+        STA PTR
+        LDA #>M_DROPWHAT
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+DD0:    LDA #0
+        STA ITI
+DD1:    LDA ITI
+        CMP NITEMS
+        BCS DDNO
+        JSR ITREC
+        LDY #0
+        LDA (IR),Y
+        CMP #255
+        BNE DDN
+        JSR SETNP
+        JSR MATCH
+        BNE DDHIT
+        JSR SETBASE
+        JSR MATCH
+        BEQ DDN
+DDHIT:  LDY #0
+        LDA CUR
+        STA (IR),Y
+        LDA #10
+        JSR RULEITEM
+        BEQ DDDEFP
+        JMP NEWLINE
+DDDEFP: LDA #<M_DROPPED
+        STA PTR
+        LDA #>M_DROPPED
+        STA PTRH
+        JSR PRSTR
+        JSR SETPTRNAME
+        JSR PRSTR
+        LDA #<M_DOT
+        STA PTR
+        LDA #>M_DOT
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+DDN:    INC ITI
+        JMP DD1
+DDNO:   LDA #<M_NOHAVE
+        STA PTR
+        LDA #>M_NOHAVE
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+
+; ---- místnost: popis a seznam předmětů ----
+LOOK:   JSR ROOMREC
+        LDA $400C
+        AND #$02
+        BNE LKNONM
+        LDY #11
+        LDA (RP),Y
+        STA PTR
+        INY
+        LDA (RP),Y
+        STA PTRH
+        JSR PRSTR
+        JSR NEWLINE
+LKNONM: JSR ROOMTEXT
+        LDA CHOSL
+        STA PTR
+        LDA CHOSH
+        STA PTRH
+        JSR PRSTR
+        JSR NEWLINE
+        JSR NEWLINE
+        LDA CHML
+        STA CP2L
+        LDA CHMH
+        STA CP2H
+        JSR RMOVE2
+        JSR LOOKEX
+        LDA #0
+        STA FLAG
+        STA ITI
+LK1:    LDA ITI
+        CMP NITEMS
+        BCS LKEND
+        JSR ITREC
+        LDY #0
+        LDA (IR),Y
+        CMP CUR
+        BNE LKNX
+        JSR SETNP
+        LDA FLAG
+        BNE LKSEP
+        LDA #<M_SEE
+        STA PTR
+        LDA #>M_SEE
+        STA PTRH
+        JSR PRSTR
+        JMP LKNM
+LKSEP:  LDA #<M_COMMA
+        STA PTR
+        LDA #>M_COMMA
+        STA PTRH
+        JSR PRSTR
+LKNM:   JSR SETPTRNAME
+        LDA #1
+        STA WCOMMA
+        JSR PRSTR
+        LDA #0
+        STA WCOMMA
+        LDA #1
+        STA FLAG
+LKNX:   INC ITI
+        JMP LK1
+LKEND:  LDA FLAG
+        BNE LKDOT
+        LDA #<M_SEE
+        STA PTR
+        LDA #>M_SEE
+        STA PTRH
+        JSR PRSTR
+        LDA #<M_NIC
+        STA PTR
+        LDA #>M_NIC
+        STA PTRH
+        JSR PRSTR
+        JSR NEWLINE
+        JMP LKRET
+LKDOT:
+        LDA #<M_DOT
+        STA PTR
+        LDA #>M_DOT
+        STA PTRH
+        JSR PRSTR
+        JSR NEWLINE
+LKRET:  JMP NEWLINE
+
+; INVCNT: A = počet předmětů v inventáři (ITI a IR zůstanou)
+INVCNT: LDA ITI
+        STA ICSAV
+        LDA #0
+        STA ICN
+        STA ITI
+IC1:    LDA ITI
+        CMP NITEMS
+        BCS IC2
+        JSR ITREC
+        LDY #0
+        LDA (IR),Y
+        CMP #255
+        BNE IC3
+        INC ICN
+IC3:    INC ITI
+        JMP IC1
+IC2:    LDA ICSAV
+        STA ITI
+        JSR ITREC
+        LDA ICN
+        RTS
+ICSAV:  .BYTE 0
+ICN:    .BYTE 0
+
+; RMOVE: vzniklé předměty pravidla: seznam (předmět, místo) od ukazatele (RPL2)+11, konec 255
+; místo: 0 = nikde, 255 = inventář, jinak číslo místnosti. Do inventáře nebo místnosti se přesune jen předmět,
+; který je zrovna nikde (vznikne jen jednou); zmizet (nikde) může odkudkoli. ITI a IR zůstanou.
+RMOVE:  LDY #11
+        LDA (RPL2),Y
+        STA CP2L
+        INY
+        LDA (RPL2),Y
+        STA CP2H
+RMOVE2: LDA CP2L
+        ORA CP2H
+        BEQ RMX
+        LDA ITI
+        STA MVSAV
+RM1:    LDY #0
+        LDA (CP2L),Y
+        CMP #255
+        BEQ RMEND
+        STA ITI
+        JSR ITREC
+        LDY #1
+        LDA (CP2L),Y
+        BEQ RMSET
+        LDY #0
+        LDA (IR),Y
+        BNE RMSKP
+RMSET:  LDY #1
+        LDA (CP2L),Y
+        LDY #0
+        STA (IR),Y
+RMSKP:  LDA CP2L
+        CLC
+        ADC #2
+        STA CP2L
+        BCC RM1
+        INC CP2H
+        JMP RM1
+RMEND:  LDA MVSAV
+        STA ITI
+        JSR ITREC
+RMX:    RTS
+MVSAV:  .BYTE 0
+
+; SETFNT: vlastní znaková sada autora (ukazatel na $4012, 1024 B) se zkopíruje na $B000 a zapne (CHBAS $2F4)
+SETFNT: LDA $4012
+        ORA $4013
+        BEQ SFX
+        LDA $4012
+        STA SRCL
+        LDA $4013
+        STA SRCH
+        LDA #$00
+        STA CP2L
+        LDA #$B0
+        STA CP2H
+        LDX #4
+SFN1:   LDY #0
+SFN2:   LDA (SRCL),Y
+        STA (CP2L),Y
+        INY
+        BNE SFN2
+        INC SRCH
+        INC CP2H
+        DEX
+        BNE SFN1
+        LDA #$B0
+        STA $2F4
+SFX:    RTS
+
+; ---- inventář ----
+INV:    LDA #0
+        STA FLAG
+        STA ITI
+IV1:    LDA ITI
+        CMP NITEMS
+        BCS IVEND
+        JSR ITREC
+        LDY #0
+        LDA (IR),Y
+        CMP #255
+        BNE IVNX
+        JSR SETNP
+        LDA FLAG
+        BNE IVSEP
+        LDA #<M_HAVE
+        STA PTR
+        LDA #>M_HAVE
+        STA PTRH
+        JSR PRSTR
+        JMP IVNM
+IVSEP:  LDA #<M_COMMA
+        STA PTR
+        LDA #>M_COMMA
+        STA PTRH
+        JSR PRSTR
+IVNM:   JSR SETPTRNAME
+        LDA #1
+        STA WCOMMA
+        JSR PRSTR
+        LDA #0
+        STA WCOMMA
+        LDA #1
+        STA FLAG
+IVNX:   INC ITI
+        JMP IV1
+IVEND:  LDA FLAG
+        BNE IVDOT
+        LDA #<M_NOTHING
+        STA PTR
+        LDA #>M_NOTHING
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+IVDOT:  LDA #<M_DOT
+        STA PTR
+        LDA #>M_DOT
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+
+; ---- pomocné rutiny ----
+; ROOMREC: RP = adresa záznamu místnosti CUR
+ROOMREC: LDA CUR
+        SEC
+        SBC #1
+        JSR ROFF
+        RTS
+
+; ROFF: RP = ROOMBASE + A*48 (A = 0..254, 16-bit výsledek)
+ROFF:   STA TMP2
+        AND #15
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        STA ROFFL
+        LDA TMP2
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        STA ROFFH
+        LDA TMP2
+        LSR A
+        LSR A
+        LSR A
+        STA HI32
+        LDA TMP2
+        AND #7
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC ROFFL
+        STA ROFFL
+        LDA ROFFH
+        ADC HI32
+        STA ROFFH
+        LDA ROFFL
+        CLC
+        ADC ROOMBL
+        STA RP
+        LDA ROFFH
+        ADC ROOMBH
+        STA RPH
+        RTS
+
+; ITREC: IR = adresa záznamu předmětu ITI
+ITREC:  LDA ITI
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        STA IRH
+        LDA ITI
+        AND #15
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC ITEMBL
+        STA IR
+        LDA IRH
+        ADC ITEMBH
+        STA IRH
+        RTS
+
+; ILOC: A = číslo předmětu -> A = místo předmětu (16-bit adresa = ITEMS + A*16)
+ILOC:   PHA
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        STA ITPH
+        PLA
+        AND #15
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        CLC
+        ADC ITEMBL
+        STA ITPL
+        LDA ITPH
+        ADC ITEMBH
+        STA ITPH
+        LDY #0
+        LDA (ITPL),Y
+        RTS
+
+
+; SETNP: NP = jméno předmětu z IR
+SETNP:  JSR SETBASE
+        LDA IR
+        TAX
+        LDY #9
+        LDA (IR),Y
+        BEQ SNEND
+        STA SCNT
+        LDY #10
+        LDA (IR),Y
+        STA SPTR
+        LDY #11
+        LDA (IR),Y
+        STA SPTRH
+SN1:    LDY #0
+        LDA (SPTR),Y
+        JSR FLGTST
+        BEQ SN2
+        LDY #1
+        LDA (SPTR),Y
+        STA NP
+        INY
+        LDA (SPTR),Y
+        STA NPH
+SN2:    LDA SPTR
+        CLC
+        ADC #5
+        STA SPTR
+        BCC SN3
+        INC SPTRH
+SN3:    DEC SCNT
+        BNE SN1
+SNEND:  RTS
+
+; SETBASE: NP = základní jméno předmětu z IR
+SETBASE: LDY #1
+        LDA (IR),Y
+        STA NP
+        LDY #2
+        LDA (IR),Y
+        STA NPH
+        RTS
+
+; FLGTST: A = index příznaku; A=0 když není nastaven (Z=1)
+FLGTST: STA TMP2
+        LSR A
+        LSR A
+        LSR A
+        TAX
+        LDA TMP2
+        AND #7
+        TAY
+        LDA BITS,Y
+        JSR FAND
+        RTS
+
+; CLRFLG: vynuluje příznak s indexem A
+CLRFLG: STA TMP2
+        LSR A
+        LSR A
+        LSR A
+        TAX
+        LDA TMP2
+        AND #7
+        TAY
+        LDA BITS,Y
+        EOR #255
+        JSR FAND
+        JSR FPUT
+        RTS
+
+; SETPTRNAME: PTR = NP
+SETPTRNAME:
+        LDA NP
+        STA PTR
+        LDA NPH
+        STA PTRH
+        RTS
+
+; MATCH: A=1 když slovo v INBUF (NOFF, NLEN) odpovídá jménu NP
+MATCH:  LDA NP
+        STA TXSL
+        LDA NPH
+        STA TXSH
+        JSR TXCONV
+        LDA #0
+        STA KK
+MT1:    LDY KK
+        CPY NLEN
+        BEQ MTEND
+        JSR RDT
+        BEQ MTFAIL
+        STA TMP
+        LDA KK
+        CLC
+        ADC NOFF
+        TAX
+        LDA INBUF,X
+        CMP TMP
+        BNE MTFAIL
+        INC KK
+        JMP MT1
+MTEND:  LDY KK
+        JSR RDT
+        BEQ MTOK
+        LDA NLEN
+        CMP #3
+        BCC MTFAIL
+MTOK:   LDA #1
+        RTS
+MTFAIL: LDA #0
+        RTS
+
+; GETLINE: čte řádek z E: do INBUF, LEN = počet znaků
+GETLINE: LDA #0
+        STA LEN
+        JSR INDRAW
+GL1:    JSR KGET
+        CMP #$9B
+        BEQ GLDONE
+        CMP #$7E
+        BNE GL2
+        LDA LEN
+        BEQ GL1
+        DEC LEN
+        JSR INDRAW
+        JMP GL1
+GL2:    CMP #$61
+        BCC GL3
+        CMP #$7B
+        BCS GL1
+        SEC
+        SBC #32
+GL3:    CMP #32
+        BCC GL1
+        CMP #96
+        BCS GL1
+        LDX LEN
+        CPX #24
+        BCS GL1
+        STA INBUF,X
+        INC LEN
+        JSR INDRAW
+        JMP GL1
+GLDONE: LDX #39
+        LDA #0
+GLB:    STA $A3E0,X
+        DEX
+        BPL GLB
+        RTS
+GLI:    .BYTE 0
+GLE:    .BYTE 0
+
+; ECHO: zopakuje příkaz do textu: ">" + plné sloveso + celý název předmětu (neznámé slovo tak, jak bylo napsané)
+ECHO:   LDA LEN
+        BNE EC0
+        RTS
+EC0:    LDA PWCOL
+        BEQ EC1
+        LDA #155
+        JSR PUTC
+EC1:    LDA #62
+        JSR PUTC
+        LDA VERB
+        BNE EC3
+        LDA #0
+        STA GLI
+        LDA LEN
+        STA GLE
+        JMP ECN1
+EC3:    LDA #<VNAMES
+        STA PTR
+        LDA #>VNAMES
+        STA PTRH
+        LDX VERB
+EC4:    DEX
+        BEQ EC6
+        LDY #0
+EC5:    LDA (PTR),Y
+        PHA
+        INC PTR
+        BNE EC5A
+        INC PTRH
+EC5A:   PLA
+        BNE EC5
+        JMP EC4
+EC6:    JSR PRSTR
+        LDA NLEN
+        BEQ ECEND
+        LDA #32
+        JSR PUTC
+        JSR FINDIT
+        CMP #255
+        BEQ ECRAWN
+        STA ITI
+        JSR ITREC
+        JSR SETNP
+        JSR SETPTRNAME
+        JSR PRSTR
+        JMP ECEND
+ECRAWN: LDA NOFF
+        STA GLI
+        CLC
+        ADC NLEN
+        STA GLE
+ECN1:   LDA GLI
+        CMP GLE
+        BCS ECEND
+        TAX
+        LDA INBUF,X
+        JSR PUTC
+        INC GLI
+        JMP ECN1
+ECEND:  LDA #155
+        JMP PUTC
+VNAMES: .BYTE "NORTH",0,"SOUTH",0,"EAST",0,"WEST",0,"UP",0,"DOWN",0,"LOOK",0,"INVENTORY",0
+        .BYTE "TAKE",0,"DROP",0,"USE",0,"HELP",0,"EXAMINE",0,"OPEN",0,"CLOSE",0,"GIVE",0
+
+; INDRAW: spodní řádek příkazů: "ZADEJ PRIKAZ: " + text + kurzor
+INDRAW: LDX #0
+INP1:   LDA M_ZADEJ,X
+        BEQ INP2
+        JSR A2SC
+        STA $A3E0,X
+        INX
+        JMP INP1
+INP2:   LDX #0
+IN1:    CPX LEN
+        BCS IN2
+        LDA INBUF,X
+        JSR A2SC
+        STA $A3EF,X
+        INX
+        JMP IN1
+IN2:    LDA #$80
+        STA $A3EF,X
+        INX
+IN3:    CPX #25
+        BCS IN4
+        LDA #0
+        STA $A3EF,X
+        INX
+        JMP IN3
+IN4:    RTS
+M_ZADEJ: .BYTE "ENTER COMMAND: ",0
+
+; KGET: A = znak z klávesnice (K:, IOCB 1)
+KGET:   LDX #$10
+        LDA #7
+        STA ICCOM,X
+        LDA #0
+        STA ICBLL,X
+        STA ICBLH,X
+        JSR CIOV
+        RTS
+
+; PARSE: sloveso z tabulky VTAB do VERB, podstatné jméno do NOFF/NLEN
+PARSE:  LDA #0
+        STA PVUSR
+        STA VERB
+        STA NOFF
+        STA NLEN
+        LDX #0
+PS1:    CPX LEN
+        BCS PS2
+        LDA INBUF,X
+        CMP #32
+        BNE PS2
+        INX
+        JMP PS1
+PS2:    STX WSTART
+PS3:    CPX LEN
+        BCS PS4
+        LDA INBUF,X
+        CMP #32
+        BEQ PS4
+        INX
+        JMP PS3
+PS4:    TXA
+        SEC
+        SBC WSTART
+        STA WLEN
+        LDA WSTART
+        STA WP
+        LDA #6
+        STA WPH
+        LDA #<VTAB
+        STA TP
+        LDA #>VTAB
+        STA TPH
+PV1:    LDY #0
+        LDA (TP),Y
+        BEQ PVNONE
+        LDY #0
+PVC:    CPY WLEN
+        BEQ PVEND
+        LDA (WP),Y
+        STA TMP
+        LDA (TP),Y
+        BEQ PVSKIP
+        CMP TMP
+        BNE PVSKIP
+        INY
+        JMP PVC
+PVEND:  LDA (TP),Y
+        BEQ PVEXACT
+        LDA WLEN
+        CMP #3
+        BCC PVSKIP
+PVSC:   LDA (TP),Y
+        BEQ PVEXACT
+        INY
+        JMP PVSC
+PVEXACT: INY
+        LDA (TP),Y
+        STA VERB
+        JMP PARSED
+PVSKIP: LDY #0
+PVS1:   LDA (TP),Y
+        BEQ PVS2
+        INY
+        JMP PVS1
+PVS2:   INY
+        INY
+        TYA
+        CLC
+        ADC TP
+        STA TP
+        LDA #0
+        ADC TPH
+        STA TPH
+        JMP PV1
+PVNONE: LDA PVUSR
+        BNE PVOUT
+        LDA $4010
+        ORA $4011
+        BEQ PVOUT
+        INC PVUSR
+        LDA $4010
+        STA TP
+        LDA $4011
+        STA TPH
+        JMP PV1
+PVOUT:  RTS
+; PVUSR: 1 = prohledává se tabulka vlastních slov autora (ukazatel na $4010, stejný formát jako VTAB)
+PVUSR:  .BYTE 0
+PARSED: LDA WSTART
+        CLC
+        ADC WLEN
+        TAX
+PN1:    CPX LEN
+        BCS PN2
+        LDA INBUF,X
+        CMP #32
+        BNE PN2
+        INX
+        JMP PN1
+PN2:    STX NOFF
+        LDA LEN
+        SEC
+        SBC NOFF
+        STA NLEN
+        RTS
+
+; PRSTR: vypíše řetězec z PTR (ukončený nulou) přes E:
+PRSTR:  LDA PTR
+        STA TXSL
+        LDA PTRH
+        STA TXSH
+        JSR TXCONV
+PRL:    LDY #0
+        JSR RDT
+        BEQ PRDONE
+        CMP #155
+        BNE PRSP
+        JSR PUTC
+        JSR PWADV1
+        JMP PRL
+PRSP:   CMP #32
+        BNE PRWORD
+        LDA PWCOL
+        BEQ PRSK
+        CMP #40
+        BCS PRSK
+        LDA #32
+        JSR PUTC
+PRSK:   JSR PWADV1
+        JMP PRL
+PRWORD: JSR PRMEAS
+        LDA PWCOL
+        CLC
+        ADC PWLEN
+        ADC WCOMMA
+        CMP #41
+        BCC PRW1
+        LDA PWCOL
+        BEQ PRW1
+        LDA #155
+        JSR PUTC
+PRW1:   LDA #0
+        STA PWK
+PRW2:   LDA PWK
+        CMP PWLEN
+        BCS PRW3
+        TAY
+        JSR RDT
+        JSR PUTC
+        INC PWK
+        JMP PRW2
+PRW3:   LDA PWLEN
+        JSR PWADV
+        JMP PRL
+PRDONE: RTS
+
+; PWADV1: posun ukazatele textu o 1; PWADV: posun o A (16 bitů)
+PWADV1: LDA #1
+PWADV:  CLC
+        ADC PWPL
+        STA PWPL
+        BCC PWA1
+        INC PWPH
+PWA1:   RTS
+
+; PRMEAS: PWLEN = délka slova od PWP (do mezery, konce řádku nebo konce řetězce)
+PRMEAS: LDY #0
+        LDA #0
+        STA PWLEN
+PM1:    JSR RDT
+        BEQ PMEND
+        CMP #155
+        BEQ PMEND
+        CMP #32
+        BEQ PMEND
+        INC PWLEN
+        INY
+        JMP PM1
+PMEND:  RTS
+
+; TXCONV: převod ukazatele textu (TXSL/TXSH) na okno (PWPL/PWPH) a banku PWBK (255 = hlavní paměť).
+; Režim 800XE (TXMODE=0): ukazatel je přímá adresa. Režim 130XE: ukazatel = banka*$4000 + offset;
+; adresy enginu ($2000-$337F, konec kódu) jsou přímé (hlášky enginu), ostatní jsou zabalené texty.
+TXCONV: LDA TXMODE
+        BEQ TXDIR
+        LDA TXSH
+        CMP #$20
+        BCC TXPACK
+        CMP #$38
+        BCC TXDIR
+        BNE TXPACK
+        LDA TXSL
+        CMP #$EF
+        BCS TXPACK
+TXDIR:  LDA TXSL
+        STA PWPL
+        LDA TXSH
+        STA PWPH
+        LDA #255
+        STA PWBK
+        RTS
+TXPACK: LDA TXSL
+        STA PWPL
+        LDA TXSH
+        AND #$3F
+        ORA #$40
+        STA PWPH
+        LDA TXSH
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        STA PWBK
+        RTS
+
+; RDT: A = bajt z (PWPL),Y; při PWBK<>255 přepne okno na banku PWBK ($E3|PWBK<<2) a zpět na hlavní ($FF).
+; Nemění Y.
+RDT:    LDA PWBK
+        CMP #255
+        BNE RDT1
+        LDA (PWPL),Y
+        RTS
+RDT1:   ASL A
+        ASL A
+        ORA #$E3
+        STA PORTB
+        LDA (PWPL),Y
+        PHA
+        LDA #$FF
+        STA PORTB
+        PLA
+        RTS
+
+; BKSTUB: XEX INIT. Zkopíruje okno $4000-$7FFF z hlavní paměti do extra banky BKN a zvýší BKN.
+BKSTUB: LDA #0
+        STA SRCL
+        LDA #$40
+        STA SRCH
+        LDY #0
+BK1:    LDA (SRCL),Y
+        PHA
+        LDA BKN
+        ASL A
+        ASL A
+        ORA #$E3
+        STA PORTB
+        PLA
+        STA (SRCL),Y
+        LDA #$FF
+        STA PORTB
+        INY
+        BNE BK1
+        INC SRCH
+        LDA SRCH
+        CMP #$80
+        BNE BK1
+        INC BKN
+        RTS
+BKN:    .BYTE 0
+TXMODE: .BYTE 0
+
+; ---- titulní obrazovka: záznam (TLP): +0 scroll, +2/+4/+6 název 1-3, +8..+18 autoři a datum 1-6, +20..+32 volné řádky 1-7
+; každé pole je ukazatel na text (0 = prázdné). Název a autor centrované, datum vlevo. Scroll na řádku 0.
+TITLE:  LDA #125
+        JSR PUTC
+        LDA #0
+        STA PWCOL
+        LDA #1
+        STA CROW
+        LDY #2
+        LDA #$FF
+        JSR TFLD
+        LDY #4
+        LDA #$FF
+        JSR TFLD
+        LDY #6
+        LDA #$FF
+        JSR TFLD
+        JSR NEWLINE
+        JSR NEWLINE
+        LDY #8
+        LDA #$FF
+        JSR TFLD
+        LDY #10
+        LDA #$FF
+        JSR TFLD
+        LDY #12
+        LDA #$FF
+        JSR TFLD
+        LDY #14
+        LDA #$FF
+        JSR TFLD
+        LDY #16
+        LDA #$FF
+        JSR TFLD
+        LDY #18
+        LDA #$FF
+        JSR TFLD
+        JSR NEWLINE
+        JSR NEWLINE
+        LDY #20
+        LDA #$FF
+        JSR TFLD
+        LDY #22
+        LDA #$FF
+        JSR TFLD
+        LDY #24
+        LDA #$FF
+        JSR TFLD
+        LDY #26
+        LDA #$FF
+        JSR TFLD
+        LDY #28
+        LDA #$FF
+        JSR TFLD
+        LDY #30
+        LDA #$FF
+        JSR TFLD
+        LDY #32
+        LDA #$FF
+        JSR TFLD
+        LDA $14
+        STA LASTT
+        LDA #1
+        STA VON
+TWT:    LDA $2FC
+        CMP #255
+        BEQ TWT
+        LDA #255
+        STA $2FC
+TEND:   LDA #125
+        JSR PUTC
+        LDA #24
+        STA CROW
+        LDA #0
+        STA PWCOL
+        RTS
+
+; TREC: TXSL/TXSH = ukazatel z TLP,Y (Y = posun v záznamu)
+TREC:   LDA (TLPL),Y
+        STA TXSL
+        INY
+        LDA (TLPL),Y
+        STA TXSH
+        RTS
+
+; TFLD: vypíše pole z TLP,Y; A = $FF centrovat, 0 vlevo
+TFLD:   STA TCEN
+        JSR TREC
+        LDA TXSL
+        ORA TXSH
+        BEQ TFEND
+        LDA TCEN
+        BEQ TF2
+        JSR TXLEN
+        STA TPAD
+        LDA #40
+        SEC
+        SBC TPAD
+        BCC TF2
+        LSR A
+        BEQ TF2
+        STA TPAD
+TPL:    LDA #32
+        JSR PUTC
+        DEC TPAD
+        BNE TPL
+TF2:    LDA TXSL
+        STA PTR
+        LDA TXSH
+        STA PTRH
+        JSR PRSTR
+TFEND:  JSR NEWLINE
+        RTS
+
+; TXLEN: A = délka textu (TXSL/TXSH), do nuly
+TXLEN:  JSR TXCONV
+        LDY #0
+TXL1:   JSR RDT
+        BEQ TXL2
+        INY
+        JMP TXL1
+TXL2:   TYA
+        RTS
+
+; SETSCR: displej list (řádek scrolleru $A000, prázdný řádek, text od $A060), SDLST $230, SAVMSC $58
+SETSCR: LDX #0
+SDL:    LDA DLTAB,X
+        STA $A030,X
+        INX
+        CPX #38
+        BNE SDL
+        LDA #$30
+        STA $230
+        LDA #$A0
+        STA $231
+        LDA #$40
+        STA $58
+        LDA #$A4
+        STA $59
+        LDA #$A8
+        STA $6A
+        RTS
+DLTAB:  .BYTE $42,$00,$A0,$70,$42,$18,$A4
+        .BYTE $02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02,$02
+        .BYTE $70,$42,$E0,$A3,$41,$30,$A0
+
+; CLRSCR: vymaže řádek scrolleru (kódy obrazovky 32 = mezera)
+CLRSCR: LDX #39
+        LDA #0
+CLR1:   STA $A000,X
+        DEX
+        BPL CLR1
+        LDA #$E0
+        STA SRCL
+        LDA #$A3
+        STA SRCH
+        LDX #5
+CLR2:   LDY #0
+        LDA #0
+CLR3:   STA (SRCL),Y
+        INY
+        BNE CLR3
+        INC SRCH
+        DEX
+        BNE CLR2
+        LDA #24
+        STA CROW
+        LDA #0
+        STA CCOL
+        STA PEND
+        RTS
+
+; ---- vlastní textové okno: 25 řádků od $A418 (konec $A7FF), text přibývá dole a posouvá se nahoru
+; CONOUT: A = znak ATASCII (155 nový řádek, 125 smazat okno)
+CONOUT: CMP #155
+        BNE CO1
+        LDA PEND
+        BEQ COP
+        JSR DONL
+        RTS
+COP:    LDA #1
+        STA PEND
+        RTS
+CO1:    CMP #125
+        BNE CO2
+        JMP CCLR
+CO2:    STA CTMP
+        LDA PEND
+        BEQ CO3
+        LDA #0
+        STA PEND
+        JSR DONL
+CO3:    LDA CCOL
+        CMP #40
+        BCC CO4
+        JSR DONL
+CO4:    JSR ROWAD
+        LDA CTMP
+        JSR A2SC
+        LDY CCOL
+        STA (CPL),Y
+        INC CCOL
+        RTS
+DONL:   LDA #0
+        STA CCOL
+        LDA CROW
+        CMP #24
+        BCS DN1
+        INC CROW
+        RTS
+DN1:    JMP SCRUP
+; ROWAD: CPL/CPH = $A418 + CROW*40
+ROWAD:  LDA #$18
+        STA CPL
+        LDA #$A4
+        STA CPH
+        LDX CROW
+        BEQ RA2
+RA1:    LDA CPL
+        CLC
+        ADC #40
+        STA CPL
+        BCC RA3
+        INC CPH
+RA3:    DEX
+        BNE RA1
+RA2:    RTS
+; SCRUP: posune okno o řádek nahoru, spodní řádek vymaže
+SCRUP:  LDA #$18
+        STA CPL
+        LDA #$A4
+        STA CPH
+        LDA #$40
+        STA CP2L
+        LDA #$A4
+        STA CP2H
+        LDX #24
+SU1:    LDY #39
+SU2:    LDA (CP2L),Y
+        STA (CPL),Y
+        DEY
+        BPL SU2
+        LDA CP2L
+        STA CPL
+        LDA CP2H
+        STA CPH
+        LDA CP2L
+        CLC
+        ADC #40
+        STA CP2L
+        BCC SU3
+        INC CP2H
+SU3:    DEX
+        BNE SU1
+        LDY #39
+        LDA #0
+SU4:    STA (CPL),Y
+        DEY
+        BPL SU4
+        RTS
+; CCLR: smaže okno, kurzor nahoru vlevo
+CCLR:   LDA #$18
+        STA CPL
+        LDA #$A4
+        STA CPH
+        LDX #25
+CC1:    LDY #39
+        LDA #0
+CC2:    STA (CPL),Y
+        DEY
+        BPL CC2
+        LDA CPL
+        CLC
+        ADC #40
+        STA CPL
+        BCC CC3
+        INC CPH
+CC3:    DEX
+        BNE CC1
+        LDA #0
+        STA CROW
+        STA CCOL
+        STA PEND
+        RTS
+; A2SC: ATASCII -> kód obrazovky (bit 7 = inverze zůstává)
+A2SC:   STA CTM2
+        AND #$80
+        STA CINV
+        LDA CTM2
+        AND #$7F
+        CMP #32
+        BCS AC1
+        ADC #64
+        JMP AC3
+AC1:    CMP #96
+        BCS AC3
+        SEC
+        SBC #32
+AC3:    ORA CINV
+        RTS
+CROW:   .BYTE 24
+CCOL:   .BYTE 0
+PEND:   .BYTE 0
+CTMP:   .BYTE 0
+CTM2:   .BYTE 0
+CINV:   .BYTE 0
+
+; ---- posuv scrolleru přes VBI: tabulka obrazovkových kódů (SCTAB), okno 40 B na $A000
+SCRBUF = $A000
+SCTAB  = $A100
+; BUILDV: naplní tabulku kódy znaků scrolleru (vykreslí je systémem), zapne VBI
+BUILDV: LDA #0
+        STA VON
+        LDA $400E
+        ORA $400F
+        BNE BVG
+        JMP BVX
+BVG:    LDA $400E
+        STA TLPL
+        LDA $400F
+        STA TLPH
+        LDY #0
+        JSR TREC
+        LDA TXSL
+        ORA TXSH
+        BNE BVG2
+        JMP BVX
+BVG2:   JSR TXLEN
+        STA TSLEN
+        CMP #0
+        BNE BVG3
+        JMP BVX
+BVG3:
+        CLC
+        ADC #40
+        STA VLEN
+        CLC
+        ADC #40
+        STA VT
+        LDA #0
+        STA VI
+        LDA #<SCTAB
+        STA SRCL
+        LDA #>SCTAB
+        STA SRCH
+        LDA #1
+        STA VCNT
+BV1:    LDA VI
+        CMP VLEN
+        BCC BV2
+        SEC
+        SBC VLEN
+BV2:    STA VJ
+        CMP #40
+        BCC BVSP
+        SEC
+        SBC #40
+        TAY
+        JSR RDT
+        JMP BVP
+BVSP:   LDA #32
+BVP:    JSR A2SC
+        LDY #0
+        STA (SRCL),Y
+        INC SRCL
+        BNE BV3
+        INC SRCH
+BV3:    INC VI
+        LDA VI
+        CMP VT
+        BNE BV1
+        LDA #$40
+        STA $58
+        LDA #$A4
+        STA $59
+        LDA #0
+        STA VPOS
+        LDA #0
+        STA VON
+        LDY #<VBI
+        LDX #>VBI
+        LDA #7
+        JSR $E45C
+BVX:    RTS
+
+; VBI: každých 8 snímků posune okno scrolleru o jeden znak (jen paměť, žádné CIO)
+VBI:    PHA
+        TXA
+        PHA
+        TYA
+        PHA
+        LDA VON
+        BEQ VEXIT
+        DEC VCNT
+        BNE VEXIT
+        LDA #8
+        STA VCNT
+        LDA SRCL
+        PHA
+        LDA SRCH
+        PHA
+        LDA VPOS
+        CLC
+        ADC #<SCTAB
+        STA SRCL
+        LDA #>SCTAB
+        ADC #0
+        STA SRCH
+        LDY #39
+VL:     LDA (SRCL),Y
+        STA SCRBUF,Y
+        DEY
+        BPL VL
+        PLA
+        STA SRCH
+        PLA
+        STA SRCL
+        INC VPOS
+        LDA VPOS
+        CMP VLEN
+        BCC VEXIT
+        LDA #0
+        STA VPOS
+VEXIT:  PLA
+        TAY
+        PLA
+        TAX
+        PLA
+        JMP $E462
+
+VON:    .BYTE 0
+VCNT:   .BYTE 0
+VPOS:   .BYTE 0
+VLEN:   .BYTE 0
+VT:     .BYTE 0
+VI:     .BYTE 0
+VJ:     .BYTE 0
+VCH:    .BYTE 0
+
+; TWAIT: čeká 8 snímků (RTCLOK $14)
+TWAIT:  LDA $14
+        SEC
+        SBC LASTT
+        CMP #8
+        BCS TW2
+        JMP TWAIT
+TW2:    LDA $14
+        STA LASTT
+        RTS
+
+TCNT:   .BYTE 0
+TCEN:   .BYTE 0
+TPAD:   .BYTE 0
+TSLEN:  .BYTE 0
+TTOT:   .BYTE 0
+TK:     .BYTE 0
+TI:     .BYTE 0
+LASTT:  .BYTE 0
+
+; PUTC: vypíše znak A přes E: a počítá sloupec (155 = nový řádek)
+PUTC:   STA CBUF
+        CMP #155
+        BNE PCINC
+        LDA #0
+        STA PWCOL
+        JMP PCOUT
+PCINC:  INC PWCOL
+PCOUT:  LDA CBUF
+        JSR CONOUT
+        RTS
+CBUF:   .BYTE 0
+WCOMMA: .BYTE 0
+SPOPL:  .BYTE 0
+SPOPH:  .BYTE 0
+PMATCH: .BYTE 0
+
+NEWLINE: LDA #<M_EOL
+        STA PTR
+        LDA #>M_EOL
+        STA PTRH
+        JMP PRSTR
+
+; ---- tabulka sloves (slovo, 0, číslo; konec = prázdné slovo) ----
+VTAB:   .BYTE "N",0,1,"NORTH",0,1,"S",0,2,"SOUTH",0,2,"E",0,3,"EAST",0,3
+        .BYTE "W",0,4,"WEST",0,4,"U",0,5,"UP",0,5,"D",0,6,"DOWN",0,6
+        .BYTE "LOOK",0,7,"L",0,7,"I",0,8,"INVENTORY",0,8,"INV",0,8
+        .BYTE "TAKE",0,9,"GET",0,9,"DROP",0,10,"USE",0,11,"HELP",0,12,"EXAMINE",0,13,"X",0,13,"OPEN",0,14,"CLOSE",0,15,"GIVE",0,16,0
+
+M_PROMPT: .BYTE "> ",0
+M_EOL:  .BYTE $9B,0
+M_NOTU: .BYTE "I DON'T UNDERSTAND.",0
+M_NOWAY: .BYTE "YOU CAN'T GO THAT WAY.",0
+M_SEE:  .BYTE "YOU SEE: ",0
+M_COMMA: .BYTE ", ",0
+M_DOT:  .BYTE ".",0
+M_HAVE: .BYTE "YOU CARRY: ",0
+M_FULL: .BYTE "YOU CAN'T CARRY ANY MORE.",0
+M_NOTHING: .BYTE "YOU HAVE NOTHING.",0
+M_TAKEN: .BYTE "TAKEN: ",0
+M_DROPPED: .BYTE "DROPPED: ",0
+M_NOHERE: .BYTE "YOU SEE NO SUCH THING HERE.",0
+M_NOHAVE: .BYTE "YOU DON'T HAVE THAT.",0
+M_TAKEWHAT: .BYTE "TAKE WHAT?",0
+M_DROPWHAT: .BYTE "DROP WHAT?",0
+EFILE:  .BYTE "E:",$9B
+KFILE:  .BYTE "K:",$9B
+
+; XCREC: XCP = záznam podmínek směru X pro místnost CUR (6 ukazatelů podmínek, pak 6 hlášek)
+XCREC:  TXA
+        ASL A
+        CLC
+        ADC #16
+        CLC
+        ADC RP
+        STA XCP
+        LDA RPH
+        ADC #0
+        STA XCPH
+        RTS
+
+; CONDOK: CDP = blok podmínek (0 = bez podmínky). A=1 když platí všechny, jinak A=0.
+; Trojice [druh, a, nic]: 1 příznak a, 2 hráč v místnosti a, 3 předmět a v INV, 4 předmět a v místnosti; 0 = konec
+CONDOK: LDA CDP
+        ORA CDPH
+        BNE CK0
+        LDA #1
+        RTS
+CK0:    LDA #0
+        STA CY
+CK1:    LDY CY
+        LDA (CDP),Y
+        BNE CKN1
+        JMP CKOK
+CKN1:
+        CMP #1
+        BEQ CKFLG
+        CMP #2
+        BEQ CKROOM
+        CMP #3
+        BEQ CKINV
+        CMP #4
+        BEQ CKHERE
+        CMP #5
+        BNE CKX5
+        JMP CKNFLG
+CKX5:   CMP #6
+        BNE CKX6
+        JMP CKNINV
+CKX6:   JMP CKNO
+CKFLG:  LDY CY
+        INY
+        LDA (CDP),Y
+        STA TMP2
+        LSR A
+        LSR A
+        LSR A
+        TAX
+        JSR FGET
+        PHA
+        LDA TMP2
+        AND #7
+        TAY
+        LDA BITS,Y
+        STA TMP2
+        PLA
+        AND TMP2
+        BNE CKT1
+        JMP CKNO
+CKT1:
+        JMP CKNEXT
+CKROOM: LDY CY
+        INY
+        LDA (CDP),Y
+        CMP CUR
+        BEQ CKT3
+        JMP CKNO
+CKT3:
+        JMP CKNEXT
+CKINV:  LDY CY
+        INY
+        LDA (CDP),Y
+        JSR ILOC
+        CMP #255
+        BEQ CKT4
+        JMP CKNO
+CKT4:
+        JMP CKNEXT
+CKHERE: LDY CY
+        INY
+        LDA (CDP),Y
+        JSR ILOC
+        CMP CUR
+        BEQ CKT5
+        JMP CKNO
+CKT5:
+CKNEXT: LDA CY
+        CLC
+        ADC #3
+        STA CY
+        JMP CK1
+CKNFLG: LDY CY
+        INY
+        LDA (CDP),Y
+        STA TMP2
+        LSR A
+        LSR A
+        LSR A
+        TAX
+        JSR FGET
+        PHA
+        LDA TMP2
+        AND #7
+        TAY
+        LDA BITS,Y
+        STA TMP2
+        PLA
+        AND TMP2
+        BEQ CKT6
+        JMP CKNO
+CKT6:
+        JMP CKNEXT
+CKNINV: LDY CY
+        INY
+        LDA (CDP),Y
+        JSR ILOC
+        CMP #255
+        BNE CKT2
+        JMP CKNO
+CKT2:
+        JMP CKNEXT
+CKOK:   LDA #1
+        RTS
+CKNO:   LDA #0
+        RTS
+
+BITS:   .BYTE 1,2,4,8,16,32,64,128
+M_LOCKED: .BYTE "YOU CAN'T GO THAT WAY YET.",0
+
+; FINDIT: A = index předmětu (0-based) v místnosti nebo INV, který odpovídá slovu (NOFF,NLEN); jinak 255
+FINDIT: LDA #0
+        STA ITI
+FI1:    LDA ITI
+        CMP NITEMS
+        BCS FINONE
+        JSR ITREC
+        LDY #0
+        LDA (IR),Y
+        CMP CUR
+        BEQ FI2
+        CMP #255
+        BNE FIN
+FI2:    JSR SETNP
+        JSR MATCH
+        BNE FIHIT
+        JSR SETBASE
+        JSR MATCH
+        BNE FIHIT
+        JSR ALLST
+        BNE FIHIT
+FIN:    INC ITI
+        JMP FI1
+FIHIT:  LDA ITI
+        RTS
+FINONE: LDA #255
+        RTS
+
+; SETFLG2: druhý příznak pravidla (R2_FLAG2+NEWR), 255 = žádný
+SETFLG2: LDY #10
+        LDA (RPL2),Y
+        CMP #255
+        BEQ S2END
+        JSR SETFLG
+S2END:  RTS
+
+; STPOP: popisek aktivního stavu předmětu (poslední stav s nastaveným příznakem); SPOPH=0 = nenalezeno
+STPOP:  LDA #0
+        STA SPOPH
+        LDA IR
+        TAX
+        LDY #9
+        LDA (IR),Y
+        BEQ SPDONE
+        STA SCNT
+        LDY #10
+        LDA (IR),Y
+        STA SPTR
+        LDY #11
+        LDA (IR),Y
+        STA SPTRH
+SPL:    LDY #0
+        LDA (SPTR),Y
+        JSR FLGTST
+        BEQ SPN
+        LDY #3
+        LDA (SPTR),Y
+        STA SPOPL
+        LDY #4
+        LDA (SPTR),Y
+        STA SPOPH
+SPN:    LDA SPTR
+        CLC
+        ADC #5
+        STA SPTR
+        BCC SPC
+        INC SPTRH
+SPC:    DEC SCNT
+        BNE SPL
+        LDA SPOPH
+        BEQ SPDONE
+        LDA SPOPL
+        STA CHOSL
+        LDA SPOPH
+        STA CHOSH
+SPDONE: RTS
+
+; FGET/FAND/FORR/FPUT: bitmapa příznaků přes ukazatel FLGL (z hlavičky), index bajtu v X.
+; Zachovávají X a Y; FAND/FORR pracují s A, FPUT ukládá A.
+FGET:   STY FYS
+        TXA
+        TAY
+        LDA (FLGL),Y
+        PHA
+        LDY FYS
+        PLA
+        RTS
+FAND:   STY FYS
+        PHA
+        TXA
+        TAY
+        PLA
+        AND (FLGL),Y
+        PHA
+        LDY FYS
+        PLA
+        RTS
+FORR:   STY FYS
+        PHA
+        TXA
+        TAY
+        PLA
+        ORA (FLGL),Y
+        PHA
+        LDY FYS
+        PLA
+        RTS
+FPUT:   STY FYS
+        PHA
+        TXA
+        TAY
+        PLA
+        STA (FLGL),Y
+        LDY FYS
+        RTS
+
+; SETFLG: nastaví příznak s indexem A
+SETFLG: STA FSAVE
+        STA TMP2
+        LSR A
+        LSR A
+        LSR A
+        TAX
+        LDA TMP2
+        AND #7
+        TAY
+        LDA BITS,Y
+        JSR FORR
+        JSR FPUT
+        LDA ITI
+        PHA
+        LDA #0
+        STA ITI
+SF1:    LDA ITI
+        CMP NITEMS
+        BCS SFEND
+        JSR ITREC
+        LDA IR
+        TAX
+        LDY #9
+        LDA (IR),Y
+        BEQ SFN
+        STA SCNT
+        LDY #10
+        LDA (IR),Y
+        STA SPTR
+        LDY #11
+        LDA (IR),Y
+        STA SPTRH
+SF2:    LDY #0
+        LDA (SPTR),Y
+        CMP FSAVE
+        BEQ SFCLR
+        LDA SPTR
+        CLC
+        ADC #5
+        STA SPTR
+        BCC SF3
+        INC SPTRH
+SF3:    DEC SCNT
+        BNE SF2
+        JMP SFN
+SFCLR:  LDA IR
+        TAX
+        LDY #8
+        LDA (IR),Y
+        CMP #255
+        BEQ SFN
+        JSR CLRFLG
+SFN:    INC ITI
+        JMP SF1
+SFEND:  PLA
+        STA ITI
+        RTS
+
+; RULEFIND: hledá pravidlo slovesa RV pro předměty I1 a I2 (254 = bez druhého); A=1 nalezeno (NEWR=záznam), jinak A=0
+RULEFIND: LDA #0
+        STA BESTS
+        LDA NRULES
+        AND #15
+        ASL A
+        ASL A
+        ASL A
+        ASL A
+        STA RUL_L
+        LDA NRULES
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        STA RUL_H
+RF1:    LDA RUL_L
+        ORA RUL_H
+        BNE RFT1
+        JMP RFEND
+RFT1:   LDA RUL_L
+        SEC
+        SBC #16
+        STA RUL_L
+        LDA RUL_H
+        SBC #0
+        STA RUL_H
+        LDA RUL_L
+        CLC
+        ADC RULEBL
+        STA RPL2
+        LDA RUL_H
+        ADC RULEBH
+        STA RPH2
+        LDY #0
+        LDA (RPL2),Y
+        CMP RV
+        BEQ RFT2
+        JMP RF1
+RFT2:   LDY #8
+        LDA (RPL2),Y
+        CMP #255
+        BEQ RFW
+        CMP CUR
+        BEQ RFT3
+        JMP RF1
+RFT3:
+RFW:    LDY #9
+        LDA (RPL2),Y
+        BEQ RFI
+        LDA I1
+        JSR ILOC
+        CMP #255
+        BEQ RFT4
+        JMP RF1
+RFT4:
+RFI:    LDY #1
+        LDA (RPL2),Y
+        CMP #255
+        BEQ RF2
+        CMP I1
+        BEQ RFT5
+        JMP RF1
+RFT5:
+RF2:    LDY #2
+        LDA (RPL2),Y
+        CMP #255
+        BEQ RF3
+        CMP I2
+        BEQ RFT6
+        JMP RF1
+RFT6:
+RF3:    LDY #3
+        LDA (RPL2),Y
+        STA CDP
+        LDY #4
+        LDA (RPL2),Y
+        STA CDPH
+        JSR CONDOK
+        BNE RFT7
+        JMP RF1
+RFT7:
+        LDA #1
+        STA SCORE
+        LDY #8
+        LDA (RPL2),Y
+        CMP #255
+        BEQ RS1
+        LDA SCORE
+        CLC
+        ADC #2
+        STA SCORE
+RS1:    LDY #9
+        LDA (RPL2),Y
+        BEQ RS2
+        LDA SCORE
+        CLC
+        ADC #1
+        STA SCORE
+RS2:    LDA SCORE
+        CMP BESTS
+        BCS RFT8
+        JMP RF1
+RFT8:
+        BNE RFT9
+        JMP RF1
+RFT9:
+        STA BESTS
+        LDA RUL_L
+        STA BESTL
+        LDA RUL_H
+        STA BESTH
+        JMP RF1
+RFEND:  LDA BESTS
+        BEQ RFNONE
+        LDA BESTL
+        CLC
+        ADC RULEBL
+        STA RPL2
+        LDA BESTH
+        ADC RULEBH
+        STA RPH2
+        LDA #1
+        RTS
+RFNONE: LDA #0
+        RTS
+
+; RULEITEM: A = sloveso; pravidlo pro předmět ITI (bez druhého). Vrací A=1, když vypsalo text.
+RULEITEM: STA RV
+        LDA ITI
+        STA I1
+        LDA #254
+        STA I2
+        JSR RULEFIND
+        BEQ RIN
+        LDY #7
+        LDA (RPL2),Y
+        CMP #255
+        BEQ RI1
+        LDA ITI
+        STA TKI
+        LDY #7
+        LDA (RPL2),Y
+        JSR SETFLG
+        JSR SETFLG2
+        LDA TKI
+        STA ITI
+        JSR ITREC
+RI1:    JSR RMOVE
+        LDY #5
+        LDA (RPL2),Y
+        STA PTR
+        LDY #6
+        LDA (RPL2),Y
+        STA PTRH
+        ORA PTR
+        BEQ RIN
+        JSR PRSTR
+        LDA #1
+        RTS
+RIN:    LDA #0
+        RTS
+
+; MSGNOUN / MSGDEF: hlášky podle slovesa VERB (chybí předmět / pravidlo nenalezeno)
+MSGNOUN: LDA VERB
+        CMP #11
+        BNE MNA
+        LDA #<M_USEWHAT
+        STA PTR
+        LDA #>M_USEWHAT
+        STA PTRH
+        JMP PRSTR
+MNA:    CMP #14
+        BNE MNB
+        LDA #<M_OPENWHAT
+        STA PTR
+        LDA #>M_OPENWHAT
+        STA PTRH
+        JMP PRSTR
+MNB:    CMP #15
+        BNE MNC
+        LDA #<M_CLOSEWHAT
+        STA PTR
+        LDA #>M_CLOSEWHAT
+        STA PTRH
+        JMP PRSTR
+MNC:    LDA #<M_GIVEWHAT
+        STA PTR
+        LDA #>M_GIVEWHAT
+        STA PTRH
+        JMP PRSTR
+MSGDEF: LDA VERB
+        CMP #14
+        BNE MDB
+        LDA #<M_NOOPEN
+        STA PTR
+        LDA #>M_NOOPEN
+        STA PTRH
+        JMP PRSTR
+MDB:    CMP #15
+        BNE MDC
+        LDA #<M_NOCLOSE
+        STA PTR
+        LDA #>M_NOCLOSE
+        STA PTRH
+        JMP PRSTR
+MDC:    CMP #16
+        BNE MDD
+        LDA #<M_NOGIVE
+        STA PTR
+        LDA #>M_NOGIVE
+        STA PTRH
+        JMP PRSTR
+MDD:    LDA #<M_NOTHAPP
+        STA PTR
+        LDA #>M_NOTHAPP
+        STA PTRH
+        JMP PRSTR
+
+; USE: pouzij / otevri / zavri / dej – <předmět> [na <předmět>]
+USE:    LDA VERB
+        STA RV
+        LDA NLEN
+        BNE US0
+        JSR MSGNOUN
+        JMP NEWLINE
+US0:    LDX NOFF
+        LDA #0
+        STA N2LEN
+US1:    TXA
+        CLC
+        ADC #3
+        CMP LEN
+        BCS US3
+        LDA INBUF,X
+        CMP #32
+        BNE US2
+        LDA INB1,X
+        CMP #79
+        BNE US2
+        LDA INB2,X
+        CMP #78
+        BNE US2
+        LDA INB3,X
+        CMP #32
+        BNE US2
+        JMP USFOUND
+US2:    INX
+        JMP US1
+US3:    JMP USONE
+USFOUND: TXA
+        SEC
+        SBC NOFF
+        STA NLEN
+        TXA
+        CLC
+        ADC #4
+        STA N2OFF
+        LDA LEN
+        SEC
+        SBC N2OFF
+        STA N2LEN
+USONE:  JSR FINDIT
+        CMP #255
+        BNE USI1
+        JMP USNOHERE
+USI1:   STA I1
+        LDA N2LEN
+        BNE USI2
+        LDA #254
+        STA I2
+        JMP US6
+USI2:   LDA N2OFF
+        STA NOFF
+        LDA N2LEN
+        STA NLEN
+        JSR FINDIT
+        CMP #255
+        BNE USI3
+        JMP USNOHERE
+USI3:   STA I2
+US6:    JSR RULEFIND
+        BNE USRUN
+        JSR MSGDEF
+        JMP NEWLINE
+USRUN:  LDY #7
+        LDA (RPL2),Y
+        CMP #255
+        BEQ USTXT
+        JSR SETFLG
+        JSR SETFLG2
+USTXT:  JSR RMOVE
+        LDY #5
+        LDA (RPL2),Y
+        STA PTR
+        LDY #6
+        LDA (RPL2),Y
+        STA PTRH
+        ORA PTR
+        BNE USP
+        JSR MSGDEF
+        JMP NEWLINE
+USP:    JSR PRSTR
+        JMP NEWLINE
+USNOHERE: LDA #<M_NOHERE
+        STA PTR
+        LDA #>M_NOHERE
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+
+M_USEWHAT: .BYTE "USE WHAT?",0
+M_NOTHAPP: .BYTE "NOTHING HAPPENED.",0
+M_OPENWHAT: .BYTE "OPEN WHAT?",0
+M_CLOSEWHAT: .BYTE "CLOSE WHAT?",0
+M_GIVEWHAT: .BYTE "GIVE WHAT?",0
+M_NOOPEN: .BYTE "IT WON'T OPEN.",0
+M_NOCLOSE: .BYTE "IT WON'T CLOSE.",0
+M_NOGIVE: .BYTE "THERE IS NO ONE TO GIVE IT TO.",0
+
+; HELP: seznam příkazů
+HELP:   LDA #<M_HELP1
+        STA PTR
+        LDA #>M_HELP1
+        STA PTRH
+        JSR PRSTR
+        JSR NEWLINE
+        LDA #<M_HELP2
+        STA PTR
+        LDA #>M_HELP2
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+M_HELP1: .BYTE "COMMANDS: NORTH SOUTH EAST WEST UP DOWN",$9B,"LOOK INVENTORY TAKE DROP EXAMINE",0
+M_HELP2: .BYTE "USE (X ON Y) OPEN CLOSE GIVE HELP",0
+
+; ROOMTEXT: CHOS = popis místnosti CUR (poslední platný další popisek, jinak základní)
+ROOMTEXT: JSR ROOMREC
+        LDA #0
+        STA CHML
+        STA CHMH
+        LDY #6
+        LDA (RP),Y
+        STA CHOSL
+        INY
+        LDA (RP),Y
+        STA CHOSH
+        LDY #8
+        LDA (RP),Y
+        BEQ RTEND
+        STA SCNT
+        LDY #9
+        LDA (RP),Y
+        STA SPTR
+        LDY #10
+        LDA (RP),Y
+        STA SPTRH
+RT1:    LDY #0
+        LDA (SPTR),Y
+        STA CDP
+        LDY #1
+        LDA (SPTR),Y
+        STA CDPH
+        JSR CONDOK
+        BEQ RT2
+        LDY #2
+        LDA (SPTR),Y
+        STA CHOSL
+        LDY #3
+        LDA (SPTR),Y
+        STA CHOSH
+        LDY #4
+        LDA (SPTR),Y
+        STA CHML
+        LDY #5
+        LDA (SPTR),Y
+        STA CHMH
+RT2:    LDA SPTR
+        CLC
+        ADC #6
+        STA SPTR
+        BCC RT3
+        INC SPTRH
+RT3:    DEC SCNT
+        BNE RT1
+RTEND:  RTS
+
+; ITDESC: CHOS = popis předmětu z IR (poslední platný další popisek, jinak základní); CHFL = vznik nebo 255
+ITDESC: LDA #0
+        STA PMATCH
+        STA CHML
+        STA CHMH
+        LDA #255
+        STA CHFL
+        LDY #3
+        LDA (IR),Y
+        STA CHOSL
+        LDY #4
+        LDA (IR),Y
+        STA CHOSH
+        LDA IR
+        TAX
+        LDY #12
+        LDA (IR),Y
+        BEQ ITDEND
+        STA SCNT
+        LDY #13
+        LDA (IR),Y
+        STA SPTR
+        LDY #14
+        LDA (IR),Y
+        STA SPTRH
+ID1:    LDY #0
+        LDA (SPTR),Y
+        STA CDP
+        LDY #1
+        LDA (SPTR),Y
+        STA CDPH
+        JSR CONDOK
+        BEQ ID2
+        LDY #2
+        LDA (SPTR),Y
+        STA CHOSL
+        LDY #3
+        LDA (SPTR),Y
+        STA CHOSH
+        LDY #4
+        LDA (SPTR),Y
+        STA CHFL
+        LDY #5
+        LDA (SPTR),Y
+        STA CHML
+        LDY #6
+        LDA (SPTR),Y
+        STA CHMH
+        LDA #1
+        STA PMATCH
+ID2:    LDA SPTR
+        CLC
+        ADC #7
+        STA SPTR
+        BCC ID3
+        INC SPTRH
+ID3:    DEC SCNT
+        BNE ID1
+ITDEND: RTS
+CHML:   .BYTE 0
+CHMH:   .BYTE 0
+
+; DOPROZ: prozkoumej <předmět>
+DOPROZ: LDA NLEN
+        BNE PZ0
+        LDA #<M_EXWHAT
+        STA PTR
+        LDA #>M_EXWHAT
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+PZ0:    JSR FINDIT
+        CMP #255
+        BNE PZ1
+        LDA #<M_NOHERE
+        STA PTR
+        LDA #>M_NOHERE
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+PZ1:    JSR ITREC
+        JSR ITDESC
+        LDA PMATCH
+        BNE PZ1B
+        JSR STPOP
+PZ1B:   LDA CHOSL
+        ORA CHOSH
+        BNE PZ2
+        LDA #<M_NOSPEC
+        STA CHOSL
+        LDA #>M_NOSPEC
+        STA CHOSH
+PZ2:    LDA CHOSL
+        STA PTR
+        LDA CHOSH
+        STA PTRH
+        JSR PRSTR
+        JSR NEWLINE
+        LDA CHFL
+        CMP #255
+        BEQ PZMV
+        JSR SETFLG
+PZMV:   LDA CHML
+        STA CP2L
+        LDA CHMH
+        STA CP2H
+        JMP RMOVE2
+
+M_EXWHAT: .BYTE "EXAMINE WHAT?",0
+M_NOSPEC: .BYTE "NOTHING SPECIAL.",0
+
+; ALLST: MATCH přes názvy všech stavů předmětu IR; A=1 když některý odpovídá
+ALLST:  LDA IR
+        TAX
+        LDY #9
+        LDA (IR),Y
+        BEQ ASNO
+        STA SCNT
+        LDY #10
+        LDA (IR),Y
+        STA SPTR
+        LDY #11
+        LDA (IR),Y
+        STA SPTRH
+AS1:    LDY #1
+        LDA (SPTR),Y
+        STA NP
+        INY
+        LDA (SPTR),Y
+        STA NPH
+        JSR MATCH
+        BNE ASYES
+        LDA SPTR
+        CLC
+        ADC #5
+        STA SPTR
+        BCC AS2
+        INC SPTRH
+AS2:    DEC SCNT
+        BNE AS1
+ASNO:   LDA #0
+        RTS
+ASYES:  LDA #1
+        RTS
+
+; LOOKEX: řádek Východy: sever, jih, ... (podle nenulových východů místnosti CUR)
+LOOKEX: JSR ROOMREC
+        LDA #<M_EXITS
+        STA PTR
+        LDA #>M_EXITS
+        STA PTRH
+        JSR PRSTR
+        LDA #0
+        STA FLAG
+        STA NEWR
+LX1:    LDA NEWR
+        CMP #6
+        BCS LXEND
+        TAY
+        LDA (RP),Y
+        BEQ LXNX
+        LDA FLAG
+        BEQ LX2
+        LDA #<M_COMMA
+        STA PTR
+        LDA #>M_COMMA
+        STA PTRH
+        JSR PRSTR
+LX2:    INC FLAG
+        LDA NEWR
+        JSR PRDIR
+LXNX:   INC NEWR
+        JMP LX1
+LXEND:  LDA FLAG
+        BNE LXDONE
+        LDA #<M_NONE
+        STA PTR
+        LDA #>M_NONE
+        STA PTRH
+        JSR PRSTR
+LXDONE: JMP NEWLINE
+
+; PRDIR: vypíše název směru A (0..5) z tabulky DIRSTR
+PRDIR:  STA CY
+        LDA #<DIRSTR
+        STA PTR
+        LDA #>DIRSTR
+        STA PTRH
+PD1:    LDA CY
+        BEQ PD3
+        DEC CY
+PD2:    LDY #0
+        LDA (PTR),Y
+        INC PTR
+        BNE PD2N
+        INC PTRH
+PD2N:   CMP #0
+        BNE PD2
+        JMP PD1
+PD3:    JMP PRSTR
+
+DIRSTR: .BYTE "NORTH",0,"SOUTH",0,"EAST",0,"WEST",0,"UP",0,"DOWN",0
+M_EXITS: .BYTE "EXITS: ",0
+M_NONE: .BYTE "NONE.",0
+M_NIC:  .BYTE "NOTHING.",0
+M_STAT: .BYTE "YOU CAN'T TAKE THAT.",0

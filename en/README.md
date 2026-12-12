@@ -1,0 +1,246 @@
+# FACS – FLYers Adventure Construction Set (English)
+
+![FLYers Adventure Construction Set](../logo.png)
+
+FACS is an editor for text adventures on the Atari 800 XE and 130 XE. You build the game from rooms, items and conditions, test it right in the editor and export it as an `.xex` file that runs on a real Atari or in an emulator.
+
+**Open it on a computer or a phone: [flyerscze.github.io/FACS/en](https://flyerscze.github.io/FACS/en/)**
+
+For offline use, just download `en/index.html` and open it in a browser. The logo and the engine are inside the file, nothing else is needed.
+
+The editor keeps your game in the browser as you work. When you close it and open it again in the same browser, the game will still be there. Still, make backups to a file (see Saving and game management).
+
+Czech version: [flyerscze.github.io/FACS](https://flyerscze.github.io/FACS/)
+
+## Contents
+
+1. [The program](#the-program)
+2. [Saving and game management](#saving-and-game-management)
+3. [Adventure settings and title screen](#adventure-settings-and-title-screen)
+4. [Rooms and exits](#rooms-and-exits)
+5. [Items](#items)
+6. [Conditions (flags)](#conditions-flags)
+7. [Command actions and item moves](#command-actions-and-item-moves)
+8. [Command list and your own words](#command-list-and-your-own-words)
+9. [Testing and XEX export](#testing-and-xex-export)
+10. [How the game looks on the Atari](#how-the-game-looks-on-the-atari)
+11. [Example: the locked door](#example-the-locked-door)
+12. [Tips](#tips)
+13. [Files in the repository](#files-in-the-repository)
+
+## The program
+
+At the top is the **Adventure title**. Saved and exported files are named after it.
+
+Below it are three blue drop-down menus: **Adventure settings**, **Saving and game management** and **Title screen**.
+
+Under the line are the tabs where you build the game: **Rooms, Items, Conditions**, the commands **Take, Drop, Use, Open, Close, Give**, then **Command list** and finally **Play**.
+
+<img src="../docs/img/en/01_main.png" alt="Top of the editor" width="380">
+
+## Saving and game management
+
+Everything about files is in the blue menu **Saving and game management**.
+
+<img src="../docs/img/en/02_saving.png" alt="Saving and game management menu" width="380">
+
+| Button | What it does |
+| --- | --- |
+| Save | Downloads the whole game as a JSON file. This is your backup. |
+| Load | Opens a previously saved JSON file and restores the game from it. |
+| Import | Opens a box for JSON as text: you can show the game, copy it or paste it from text. Handy on a phone, where files are harder to move. |
+| XEX | Exports the game for the Atari 800 XE (64 KB). |
+| XEX 130XE | Exports the game for the Atari 130 XE. The texts go into the extra memory banks, so a much longer game fits. |
+| Export | Opens the tab with source code for the MADS assembler and the project JSON to copy. |
+
+Back up with **Save** after every bigger piece of work. Browser storage can be wiped (by clearing browser data), a JSON file cannot.
+
+## Adventure settings and title screen
+
+**Adventure settings** apply to the whole game:
+
+- **Show room names:** when ticked, the game prints the room name above its description. Untick it if you want the description only.
+- **Maximum number of items in the inventory:** 0 means no limit. When the limit is reached, the game answers TAKE with "YOU CAN'T CARRY ANY MORE." Item moves into the inventory do not check the limit.
+- **Character set:** a font file (exactly 1024 bytes). The editor keeps it and uses it in the adventure. Remove takes you back to the Atari font.
+
+The colours are fixed: black background and white text.
+
+The **Title screen** appears after the game starts and waits for a key press. Filling in a single field is enough to switch the title screen on.
+
+| Field | Note |
+| --- | --- |
+| Scroller at the top | Max. 70 characters. "FLYers Text Engine (c)2026 fly.atari.org" is added after your text automatically. The scroller keeps running during the game. |
+| Title (3 lines) | Centred on the screen. |
+| Authors and date (6 lines) | Centred. |
+| Free lines (7 lines) | Centred, max. 40 characters each. |
+
+An empty line shows as a gap in the game, so you can use it to lay out the text.
+
+## Rooms and exits
+
+In the **Rooms** tab, **+ Room** adds a room and **Start room** chooses where the game begins.
+
+Every room has:
+
+- **ID (no spaces):** a short code, e.g. `01` or `cellar`. Exits and items refer to the room by it.
+- **Name:** printed in the game above the description (if Show room names is on).
+- **Room description (basic description):** the text the player sees on entering the room or typing LOOK.
+- **+ Another description:** a different room text that applies only under certain conditions. When its conditions are met, it replaces the basic description. The last description in the list whose conditions are met wins. Another description can also have **Item moves** (e.g. a crate appears once the light is on).
+
+The **Exits** are north, south, east, west, up and down. For each exit you set:
+
+- **Target:** the room the exit leads to.
+- **Exit conditions:** the way is open only when they are met (e.g. an unlocked door).
+- **Message when the way is closed:** what the game prints when the conditions are not met, e.g. "THE DOOR IS LOCKED!".
+
+<img src="../docs/img/en/03_room.png" alt="Room with a north exit and a condition" width="380">
+
+## Items
+
+The **Items** tab has two kinds of items:
+
+- **Portable** (key, lamp, coin): the player can take it, drop it and give it.
+- **Fixed** (door, chest, statue): it stays in the room and can only be examined, used, opened and closed.
+
+For an item you fill in:
+
+- **Flag:** the item's starting state, set when the game starts. The recommended form is three letters of the name and a number, e.g. `key0`. While it is missing, the field glows red.
+- **Name (as typed in the game):** the word the player types, e.g. KEY.
+- **Description:** what the game prints on EXAMINE.
+- **Location:** where the item is at the start: in a room, with the player (INV), or nowhere. An item that is "nowhere" can appear later through a move.
+
+**More descriptions (Examine)** are other EXAMINE texts that apply only under certain conditions. The last description whose conditions are met wins. A description can set **Resulting conditions** and have **Item moves** (you examine the chest and find a compass).
+
+**Another item state** changes the item's name and description by a flag. Example: KEY with flag `key1` turns into BROKEN KEY. The last state whose flag is set wins.
+
+<img src="../docs/img/en/04_item.png" alt="Fixed item DOOR with another state" width="380">
+
+In the game, items in a room are listed as "YOU SEE: …", an empty room as "YOU SEE: NOTHING." The inventory is listed as "YOU CARRY: …".
+
+## Conditions (flags)
+
+A flag is a switch the game remembers: it is either set or not. Flags let the game know that a door is unlocked, a lamp is lit or a key is broken.
+
+- **Where a flag comes from:** at the start (an item's flag, e.g. `key0`), or when an action or another description that has it in **Resulting conditions** is carried out.
+- **Where a flag is checked:** in the conditions of actions, descriptions and exits. All conditions must be met at once.
+- **Flags of one item exclude each other:** when `key1` is set, `key0` is cleared automatically. That is how an item switches to a new state.
+
+The **Conditions** tab shows all flags in the game and where they are used. You can also add your own flag that belongs to no item (e.g. `light`).
+
+Tip: name flags by item and state (`doo0` locked, `doo1` unlocked). Then it is clear in the menus what they mean.
+
+## Command actions and item moves
+
+The **Take, Drop, Use, Open, Close and Give** tabs decide what happens when the player uses a command on an item. Actions are grouped by item. Take, Drop and Give list portable items only.
+
+Every action has:
+
+| Field | Meaning |
+| --- | --- |
+| Item | What the player uses the command on. |
+| Must be carried | The action applies only when the player has the item in the inventory. |
+| Combine with another item | For USE X ON Y, e.g. the key on the door. |
+| Where used | Only in a certain room, or anywhere. |
+| Action conditions | Flags that must be set. |
+| Action text | What the game prints. |
+| Resulting conditions | Flags the action sets. |
+| Item moves | Items the action moves: into the inventory, into a room, or nowhere. |
+
+<img src="../docs/img/en/05_action.png" alt="Action in the Use tab: key on the door" width="380">
+
+**Order of actions:** actions are read from the bottom, so the lower one in the list wins. Put an action with a condition below an action without one.
+
+**Item moves** are in actions and in the extra descriptions of items and rooms. Pick the item from the list or type its name. Only an item that is currently nowhere is moved into the inventory or a room, so a reward appears only once. An item can disappear (nowhere) from anywhere.
+
+## Command list and your own words
+
+The **Command list** tab shows every command the game understands. Each one is a drop-down: the heading shows the main form, the built-in short forms in brackets and the number of words you added.
+
+| Command | Built-in forms |
+| --- | --- |
+| NORTH, SOUTH, EAST, WEST, UP, DOWN | N, S, E, W, U, D |
+| LOOK | L |
+| INVENTORY | I, INV |
+| TAKE | GET |
+| DROP, USE, OPEN, CLOSE, GIVE | |
+| EXAMINE | X |
+| HELP | |
+
+When you open a command, you get five "another word" fields. Type one word in each, e.g. `HAND` and `OFFER` for GIVE, or `WAIT` for LOOK. Such a word does exactly the same as the main command.
+
+- Words can be shortened to their beginning, at least 3 letters: `EXA KEY` means EXAMINE KEY.
+- Built-in words win when shortening.
+- When a word belongs to another command or contains anything other than letters, the editor marks it red and leaves it out of the game.
+
+<img src="../docs/img/en/06_commands.png" alt="Command list with added words" width="380">
+
+## Testing and XEX export
+
+The **Play** tab runs the game right in the editor (Test game). You type commands as on the Atari and see at once whether actions, conditions and moves work. Test the game here after every change.
+
+**Play again from the start** puts the test game back to the start; it does not delete your adventure. The first click turns it into "Really start again?" and only the second click restarts the game.
+
+<img src="../docs/img/en/07_play.png" alt="Play tab with the example game" width="380">
+
+When the game is finished:
+
+1. Open the **Saving and game management** menu.
+2. Click **XEX** (Atari 800 XE), or **XEX 130XE** if the game is long.
+3. Run the downloaded `.xex` file on the Atari or in an emulator (Altirra, Atari800, an emulator on your phone). In an emulator it is opened as a binary file or program.
+
+The **Export** tab (in the Saving and game management menu) shows the result of the export: the file size, warnings about small things (e.g. a moved item that is not in the game), or "XEX failed" with the reason, e.g. a scroller that is too long.
+
+## How the game looks on the Atari
+
+The screen is divided from top to bottom like this:
+
+1. **Scroller:** the running text from the title screen. It keeps going round, even during the game.
+2. An empty line.
+3. **Text window (25 lines):** new text is added at the bottom and older text moves up.
+4. An empty line.
+5. **Command line:** `ENTER COMMAND:` and the cursor. 24 characters fit.
+
+<img src="../docs/img/en/08_atari_title.png" alt="Title screen on the Atari" width="380"> <img src="../docs/img/en/09_atari_game.png" alt="Game screen on the Atari" width="380">
+
+A room looks like this:
+
+```
+CELLAR
+YOU ARE IN A DAMP CELLAR.
+
+EXITS: NORTH
+YOU SEE: KEY, DOOR.
+
+>TAKE KEY
+```
+
+After Return the game repeats the command in the text in its full form: the short `exa key` is printed as `>EXAMINE KEY` with the answer below it. An unknown command is repeated as typed and answered with "I DON'T UNDERSTAND."
+
+## Example: the locked door
+
+A small 5-minute game: the player takes the key, unlocks the door and goes north.
+
+1. **Rooms:** add `01` Cellar and `02` Corridor. The start room is `01`.
+2. **Exit:** in the Cellar set north, target `02`, exit condition `doo1` and the message "The door is locked!".
+3. **Items:** a portable KEY in the Cellar (flag `key0`) and a fixed DOOR in the Cellar (flag `doo0`). For the door add Another item state: flag `doo1`, name OPEN DOOR.
+4. **Action in Use:** item KEY, combine with DOOR, condition `doo0`, text "You unlocked the door.", resulting condition `doo1`.
+5. **Play:** type `TAKE KEY`, `USE KEY ON DOOR` and `N`. The player ends up in the Corridor.
+
+## Tips
+
+- The game prints everything in capital letters; use plain letters without accents.
+- Choose names that differ in the first 3 letters, so short forms (`KEY`, `DOO`) are unambiguous.
+- Put an action with a condition lower in the list than an action without one.
+- Test the game in the Play tab after every change and save a backup now and then (Save).
+
+## Files in the repository
+
+| File | Contents |
+| --- | --- |
+| `en/index.html` | English editor, including the assembled engine |
+| `en/README.md` | this guide |
+| `engine/engine_en.asm` | source code of the English engine (6502) |
+| `engine/asm6502.py` | a simple assembler used to build the engine |
+| `docs/img/en/` | pictures for this guide |
+
+© 2026 FLYers
