@@ -3,19 +3,19 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FLYers Adventure Construction Set ver. 1.151</title>
+<title>FLYers Adventure Construction Set ver. 1.152</title>
 <style>
 :root{--bg:#f6f4ef;--fg:#222;--card:#fff;--acc:#2a6fdb;--line:#d8d4c8;--mono:ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1b1c20;--fg:#e8e8ee;--card:#25262c;--acc:#6aa3ff;--line:#3a3c45}}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:12px}
+body{margin:0;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:12px}
 header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 header h1{font-size:18px;margin:0}
 nav{display:flex;gap:6px;flex-wrap:wrap}
-input,select,textarea,button{font:inherit;font-weight:400;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0}
+input,select,textarea,button{font:inherit;font-size:13px;font-weight:400;padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0}
 input[data-k=title]{min-width:220px}
 .uvod{display:grid;gap:4px;max-width:520px;margin-top:6px}.uvod .uvodlbl{font-size:13px;opacity:.75;margin-top:6px}
-button{cursor:pointer;background:var(--acc);color:#fff;border-color:var(--acc)}
+button{cursor:pointer;padding:4px 10px;background:var(--acc);color:#fff;border-color:var(--acc)}
 nav button,.verbs button,.filebtn,#saveBar button{background:transparent;color:var(--fg);border-color:var(--line)}
 details.cmdbox{padding:6px 10px;margin:5px 0}
 details.cmdbox summary{font-size:14px}
@@ -23,13 +23,14 @@ details.cmdbox .hint{font-size:12px;margin:4px 0}
 details.cmdbox input{display:block;width:50%;min-width:150px;max-width:220px;font-size:13px;padding:4px 8px;margin:3px 0}
 nav button.on,#saveBar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 button.del{background:transparent;color:#c33;border-color:#c33}
-label{display:flex;flex-direction:column;font-size:13px;font-weight:700;gap:3px;margin:6px 0}
+label{display:flex;flex-direction:column;font-size:12px;font-weight:700;gap:2px;margin:4px 0}
 label.chk{flex-direction:row;align-items:center;gap:8px}
 label.chk input[type=checkbox]{width:18px;height:18px;margin:0}
-textarea{min-height:60px;resize:vertical;width:100%}
-h3,h4{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--fg)}
-.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+textarea{min-height:44px;resize:vertical;width:100%}
+h3,h4{margin:10px 0 3px;font-size:13px;font-weight:700;color:var(--fg)}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0}
+summary{font-size:14px}
 .desc{border-left:3px solid var(--acc);padding-left:10px;margin:10px 0}
 .hint{font-size:12px;opacity:.75;margin:4px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -45,7 +46,7 @@ summary b{color:var(--acc);font-weight:700}
 </head>
 <body>
 <header>
-  <h1 style="flex:0 0 100%">FLYers Adventure Construction Set <span style="font-weight:normal;font-size:0.55em">ver. 1.151</span></h1>
+  <h1 style="flex:0 0 100%">FLYers Adventure Construction Set <span style="font-weight:normal;font-size:0.55em">ver. 1.152</span></h1>
   <label for="title" style="flex:0 0 100%;margin-top:14px;font-weight:bold">Název textovky</label>
   <input data-k="title" id="title" placeholder="Název hry">
   <details id="setBox" style="flex:0 0 100%;margin-top:6px"><summary><b>Nastavení textovky</b></summary>
