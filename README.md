@@ -20,6 +20,8 @@ Rozpracovaná hra se ukládá v prohlížeči. Jako zálohu ji můžete uložit 
 - přesuny předmětů (do inventáře, do místnosti, nikam) v akcích i v popiscích
 - úvodní obrazovku se scrollerem
 - limit inventáře a volbu, zda se mají vypisovat názvy místností
+- seznam příkazů s možností doplnit vlastní slova (třeba PODEJ k DEJ)
+- vlastní znakovou sadu (soubor 1024 B)
 - kartu „Hrát“ pro vyzkoušení hry přímo v editoru
 - export do XEX pro Atari 800 XE (64 KB) a 130 XE (přídavné banky paměti)
 
