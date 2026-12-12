@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FLYers Adventure Construction Set ver. 1.144</title>
+<title>FLYers Adventure Construction Set ver. 1.145</title>
 <style>
 :root{--bg:#f6f4ef;--fg:#222;--card:#fff;--acc:#2a6fdb;--line:#d8d4c8;--mono:ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1b1c20;--fg:#e8e8ee;--card:#25262c;--acc:#6aa3ff;--line:#3a3c45}}
@@ -16,8 +16,8 @@ input,select,textarea,button{font:inherit;font-weight:400;padding:6px 8px;border
 input[data-k=title]{min-width:220px}
 .uvod{display:grid;gap:4px;max-width:520px;margin-top:6px}.uvod .uvodlbl{font-size:13px;opacity:.75;margin-top:6px}
 button{cursor:pointer;background:var(--acc);color:#fff;border-color:var(--acc)}
-nav button,.verbs button,.filebtn{background:transparent;color:var(--fg);border-color:var(--line)}
-nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+nav button,.verbs button,.filebtn,#saveBar button{background:transparent;color:var(--fg);border-color:var(--line)}
+nav button.on,#saveBar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 button.del{background:transparent;color:#c33;border-color:#c33}
 label{display:flex;flex-direction:column;font-size:13px;font-weight:700;gap:3px;margin:6px 0}
 label.chk{flex-direction:row;align-items:center;gap:8px}
@@ -41,7 +41,7 @@ summary b{color:var(--acc);font-weight:700}
 </head>
 <body>
 <header>
-  <h1 style="flex:0 0 100%">FLYers Adventure Construction Set <span style="font-weight:normal;font-size:0.55em">ver. 1.144</span></h1>
+  <h1 style="flex:0 0 100%">FLYers Adventure Construction Set <span style="font-weight:normal;font-size:0.55em">ver. 1.145</span></h1>
   <label for="title" style="flex:0 0 100%;margin-top:14px;font-weight:bold">Název textovky</label>
   <input data-k="title" id="title" placeholder="Název hry">
   <details id="setBox" style="flex:0 0 100%;margin-top:6px"><summary><b>Nastavení textovky</b></summary>
@@ -52,12 +52,13 @@ summary b{color:var(--acc);font-weight:700}
   </details>
   <hr style="flex:0 0 100%;width:100%;border:0;border-top:2px solid #d8d4c8;margin:10px 0">
   <nav id="nav"></nav>
-  <button class="filebtn" id="saveBtn">Uložit</button>
-  <button class="filebtn" id="loadBtn">Načíst</button>
+  <details id="saveBox" style="flex:0 0 100%;margin-top:8px"><summary><b>Ukládání a správa hry</b></summary>
+  <div id="saveBar" class="bar" style="flex-wrap:wrap;margin-top:6px"></div>
   <input type="file" id="fileIn" accept=".json,application/json">
   <details id="jsonBox" style="margin-top:8px"><summary style="display:none">JSON jako text</summary>
     <textarea id="jsonTxt" rows="8" style="width:100%;font-family:monospace;font-size:12px" placeholder="Tady se vypíše JSON nebo sem vlož JSON a načti ho"></textarea>
     <div class="bar"><button id="jsonShowBtn">Vypsat aktuální JSON</button><button id="jsonCopyBtn">Kopírovat</button><button id="jsonLoadBtn">Načíst z textu</button></div>
+  </details>
   </details>
 </header>
 <hr style="border:0;border-top:2px solid #d8d4c8;margin:14px 0">
@@ -952,9 +953,9 @@ function render(){
   // Za záložkou Podmínky se zalomí řádek: první řádek jsou místnosti, předměty a podmínky, další řádek ostatní.
   // Zalomení: za Podmínkami a před Exportem. Tlačítka Uložit a Načíst jdou na konec posledního řádku.
   const brk='<span style="flex-basis:100%;height:0"></span>';
-  window.FILE_BTNS=window.FILE_BTNS||[$('#saveBtn'),$('#loadBtn')];
-  $('#nav').innerHTML=TABS.map(([k,n])=>(k==='export'?brk+'<button data-imp="1">Import</button><button data-xex="800">XEX</button><button data-xex="130">XEX 130XE</button>':'')+`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`+(k==='flags'?brk:'')).join('');
-  window.FILE_BTNS.forEach(b=>$('#nav').appendChild(b));
+  // Uložit, Načíst, Import, XEX a Export jsou v zavíracím menu „Ukládání a správa hry“
+  $('#nav').innerHTML=TABS.filter(([k])=>k!=='export').map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`+(k==='flags'?brk:'')).join('');
+  $('#saveBar').innerHTML=`<button class="filebtn" id="saveBtn">Uložit</button><button class="filebtn" id="loadBtn">Načíst</button><button data-imp="1">Import</button><button data-xex="800">XEX</button><button data-xex="130">XEX 130XE</button><button data-tab="export" class="${tab==='export'?'on':''}">Export</button>`;
   const views={rooms:vRooms,items:vItems,flags:vFlags,play:vPlay,export:vExport};
   const f=views[tab]||(()=>vVerb(VERB(tab)));
   $('#view').innerHTML=f();
