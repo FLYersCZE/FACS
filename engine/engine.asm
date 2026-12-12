@@ -1012,6 +1012,7 @@ KGET:   LDX #$10
 
 ; PARSE: sloveso z tabulky VTAB do VERB, podstatné jméno do NOFF/NLEN
 PARSE:  LDA #0
+        STA PVUSR
         STA VERB
         STA NOFF
         STA NLEN
@@ -1085,7 +1086,20 @@ PVS2:   INY
         ADC TPH
         STA TPH
         JMP PV1
-PVNONE: RTS
+PVNONE: LDA PVUSR
+        BNE PVOUT
+        LDA $4010
+        ORA $4011
+        BEQ PVOUT
+        INC PVUSR
+        LDA $4010
+        STA TP
+        LDA $4011
+        STA TPH
+        JMP PV1
+PVOUT:  RTS
+; PVUSR: 1 = prohledává se tabulka vlastních slov autora (ukazatel na $4010, stejný formát jako VTAB)
+PVUSR:  .BYTE 0
 PARSED: LDA WSTART
         CLC
         ADC WLEN
@@ -1190,7 +1204,7 @@ TXCONV: LDA TXMODE
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$BC
+        CMP #$DF
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
