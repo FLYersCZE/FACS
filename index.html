@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FLYers Adventure Construction Set ver. 1.150</title>
+<title>FLYers Adventure Construction Set ver. 1.151</title>
 <style>
 :root{--bg:#f6f4ef;--fg:#222;--card:#fff;--acc:#2a6fdb;--line:#d8d4c8;--mono:ui-monospace,Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1b1c20;--fg:#e8e8ee;--card:#25262c;--acc:#6aa3ff;--line:#3a3c45}}
@@ -17,6 +17,10 @@ input[data-k=title]{min-width:220px}
 .uvod{display:grid;gap:4px;max-width:520px;margin-top:6px}.uvod .uvodlbl{font-size:13px;opacity:.75;margin-top:6px}
 button{cursor:pointer;background:var(--acc);color:#fff;border-color:var(--acc)}
 nav button,.verbs button,.filebtn,#saveBar button{background:transparent;color:var(--fg);border-color:var(--line)}
+details.cmdbox{padding:6px 10px;margin:5px 0}
+details.cmdbox summary{font-size:14px}
+details.cmdbox .hint{font-size:12px;margin:4px 0}
+details.cmdbox input{display:block;width:50%;min-width:150px;max-width:220px;font-size:13px;padding:4px 8px;margin:3px 0}
 nav button.on,#saveBar button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 button.del{background:transparent;color:#c33;border-color:#c33}
 label{display:flex;flex-direction:column;font-size:13px;font-weight:700;gap:3px;margin:6px 0}
@@ -41,7 +45,7 @@ summary b{color:var(--acc);font-weight:700}
 </head>
 <body>
 <header>
-  <h1 style="flex:0 0 100%">FLYers Adventure Construction Set <span style="font-weight:normal;font-size:0.55em">ver. 1.150</span></h1>
+  <h1 style="flex:0 0 100%">FLYers Adventure Construction Set <span style="font-weight:normal;font-size:0.55em">ver. 1.151</span></h1>
   <label for="title" style="flex:0 0 100%;margin-top:14px;font-weight:bold">Název textovky</label>
   <input data-k="title" id="title" placeholder="Název hry">
   <details id="setBox" style="flex:0 0 100%;margin-top:6px"><summary><b>Nastavení textovky</b></summary>
@@ -785,9 +789,9 @@ function vCmds(){
   const byKey={}; userWords(null,byKey);
   const blocks=CMDS.map(([k,no,main,alt])=>{
     const key='cmd|'+k, n=cmdWords(k).length;
-    const fields=S.slova[k].map((x,j)=>`<input data-p="${pa(['slova',k,j])}" value="${esc(x||'')}" placeholder="další výraz" style="display:block;width:100%;max-width:320px;margin:4px 0">`).join('');
+    const fields=S.slova[k].map((x,j)=>`<input data-p="${pa(['slova',k,j])}" value="${esc(x||'')}" placeholder="další výraz">`).join('');
     const err=(byKey[k]||[]).map(m=>`<div style="color:#b3261e">${esc(m)}</div>`).join('');
-    return `<details class="card" data-vgrp="${esc(key)}" ${openGroups.has(key)?'open':''}><summary><b>${main}</b>${alt?' ('+alt+')':''}${n?' – doplněno '+n:''}</summary>
+    return `<details class="card cmdbox" data-vgrp="${esc(key)}" ${openGroups.has(key)?'open':''}><summary><b>${main}</b>${alt?' ('+alt+')':''}${n?' – doplněno '+n:''}</summary>
       <div class="hint">Další výrazy si můžete doplnit pod příkazem.${no>=9&&no!==12?' Příkaz se píše s předmětem.':''}</div>${err}${fields}</details>`;
   }).join('');
   return `<div class="card"><h3>Seznam příkazů</h3>
