@@ -10,6 +10,10 @@ Offline stačí stáhnout `index.html` a otevřít ho v prohlížeči. Logo i en
 
 Editor si rozpracovanou hru průběžně ukládá v prohlížeči. Když ho zavřeš a znovu otevřeš ve stejném prohlížeči, hra tam bude. Pro jistotu si ale dělej zálohy do souboru (viz Ukládání a správa hry).
 
+FACS má i anglickou verzi pro textovky v angličtině: [flyerscze.github.io/FACS/en](https://flyerscze.github.io/FACS/en/). Má vlastní engine s anglickými příkazy a hláškami (NORTH, TAKE, EXAMINE, YOU SEE: …) a vlastní návod.
+
+Obě verze v jednom souboru jsou na [flyerscze.github.io/FACS/FACS.html](https://flyerscze.github.io/FACS/FACS.html). Jazyk se přepíná vlaječkami bez internetu a soubor si pamatuje naposledy zvolený jazyk. Česká a anglická rozpracovaná hra se ukládají zvlášť a nepomíchají se.
+
 ## Obsah
 
 1. [Popis programu](#popis-programu)
@@ -31,6 +35,8 @@ Editor si rozpracovanou hru průběžně ukládá v prohlížeči. Když ho zav�
 Nahoře je **Název textovky**. Pojmenují se podle něj uložené a exportované soubory.
 
 Pod ním jsou tři modrá zavírací menu: **Nastavení textovky**, **Ukládání a správa hry** a **Úvodní obrazovka**.
+
+Pod logem vlevo jsou vlaječky: 🇨🇿 je zvýrazněná, 🇬🇧 přepne na anglickou verzi. Vpravo je modré tlačítko **Návod**, které otevře tenhle návod přímo v editoru, i s obrázky.
 
 Pod čarou jsou záložky, ve kterých hru stavíš: **Místnosti, Předměty, Podmínky**, příkazy **Vzít, Položit, Použít, Otevři, Zavři, Dej**, dál **Seznam příkazů** a nakonec **Hrát**.
 
