@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FLYers Atari Text Editor ver. 1.141</title>
+<style>
+:root{--bg:#f6f4ef;--fg:#222;--card:#fff;--acc:#2a6fdb;--line:#d8d4c8;--mono:ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1b1c20;--fg:#e8e8ee;--card:#25262c;--acc:#6aa3ff;--line:#3a3c45}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg);padding:12px}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+header h1{font-size:18px;margin:0}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+input,select,textarea,button{font:inherit;font-weight:400;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);min-width:0}
+input[data-k=title]{min-width:220px}
+.uvod{display:grid;gap:4px;max-width:520px;margin-top:6px}.uvod .uvodlbl{font-size:13px;opacity:.75;margin-top:6px}
+button{cursor:pointer;background:var(--acc);color:#fff;border-color:var(--acc)}
+nav button,.verbs button,.filebtn{background:transparent;color:var(--fg);border-color:var(--line)}
+nav button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.del{background:transparent;color:#c33;border-color:#c33}
+label{display:flex;flex-direction:column;font-size:13px;font-weight:700;gap:3px;margin:6px 0}
+label.chk{flex-direction:row;align-items:center;gap:8px}
+label.chk input[type=checkbox]{width:18px;height:18px;margin:0}
+textarea{min-height:60px;resize:vertical;width:100%}
+h3,h4{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--fg)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}
+.desc{border-left:3px solid var(--acc);padding-left:10px;margin:10px 0}
+.hint{font-size:12px;opacity:.75;margin:4px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:600px){.grid{grid-template-columns:1fr}}
+.code{font-family:var(--mono);font-size:12px;min-height:240px;width:100%}
+.log{border:1px solid var(--line);border-radius:8px;padding:10px;height:50vh;overflow-y:auto;background:var(--card);font-family:var(--mono);font-size:14px}
+.log div{margin:4px 0;white-space:pre-wrap}
+summary b{color:var(--acc);font-weight:700}
+#cmdForm{display:flex;gap:8px;margin-top:8px}
+#cmdForm input{flex:1}
+#fileIn{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tvorba textovek ver. 1.141</h1>
+  <input data-k="title" id="title" placeholder="Název hry">
+  <details id="setBox" style="flex:0 0 100%;margin-top:6px"><summary><b>Nastavení textovky</b></summary>
+    <div id="setForm" class="uvod"></div>
+  </details>
+  <details id="uvodBox" style="margin-top:6px"><summary><b>Úvodní obrazovka</b></summary>
+    <div id="uvodForm" class="uvod"></div>
+  </details>
+  <hr style="flex:0 0 100%;width:100%;border:0;border-top:2px solid #d8d4c8;margin:10px 0">
+  <nav id="nav"></nav>
+  <button class="filebtn" id="saveBtn">Uložit</button>
+  <button class="filebtn" id="loadBtn">Načíst</button>
+  <input type="file" id="fileIn" accept=".json,application/json">
+  <details id="jsonBox" style="margin-top:8px"><summary style="display:none">JSON jako text</summary>
+    <textarea id="jsonTxt" rows="8" style="width:100%;font-family:monospace;font-size:12px" placeholder="Tady se vypíše JSON nebo sem vlož JSON a načti ho"></textarea>
+    <div class="bar"><button id="jsonShowBtn">Vypsat aktuální JSON</button><button id="jsonCopyBtn">Kopírovat</button><button id="jsonLoadBtn">Načíst z textu</button></div>
+  </details>
+</header>
+<hr style="border:0;border-top:2px solid #d8d4c8;margin:14px 0">
+<main id="view"></main>
+<script>
+const KEY='atari-textovka-v2';
+const DIRS=[['n','sever'],['s','jih'],['e','vychod'],['w','zapad'],['u','nahoru'],['d','dolu']];
+const VERBS=[
+  {id:'situace',name:'Situace',item:false,hint:'Popis místnosti. Zobrazí se při vstupu do místnosti, při rozhlédnutí a na příkaz Situace.'},
+  {id:'prozkoumej',name:'Prozkoumat',item:true,hint:'Co hráč uvidí, když předmět prozkoumá.'},
+  {id:'pouzij',name:'Použít',item:true,hint:'Co se stane, když hráč předmět použije. Pro „použij X na Y“ vyplň pole Kombinace s dalším předmětem. Pravidla bez něj platí pro „použij X“.'},
+  {id:'vezmi',name:'Vzít',item:true,hint:'Text po sebrání. Předmět se přesune do inventáře vždy, pravidlo jen mění text a nastavuje příznak.'},
+  {id:'poloz',name:'Položit',item:true,hint:'Text po položení. Předmět se položí vždy, pravidlo jen mění text.'},
+  {id:'inventar',name:'Inventář',item:false,hint:'Text při výpisu inventáře. Bez pravidla se vypíše seznam předmětů.'},
+  {id:'otevri',name:'Otevři',item:true,hint:'Text po příkazu Otevři.'},
+  {id:'zavri',name:'Zavři',item:true,hint:'Text po příkazu Zavři.'},
+  {id:'dej',name:'Dej',item:true,hint:'Text po příkazu Dej (zatím bez postav).'},
+  {id:'cekej',name:'Čekej',item:false,hint:'Text po příkazu Čekej.'}
+];
+const VERB=id=>VERBS.find(v=>v.id===id);
+// XEX-BEGIN
+const ENGINE_HEX='a9018df002ad0c4029018d4a2aad0c4029fc8dc6028dc802a90e8dc502a9ff8d01d320a62b205c2bad0a408dba00ad0b408dbb00ad08408dac00ad09408dad00ad04408da600ad05408da700ad06408da000ad07408da100a9008552a9278553a200a9038d4203a9c38d4403a92f8d4503a90c8d4a03a9008d4b032056e4a210a90c9d42032056e4a210a9039d4203a9c69d4403a92f9d4503a9049d4a03a9009d4b032056e4205c2b20f22c20a62bad01408d8000a9008d8800ad8800cd0240b018206925ad8b00aaa008b18bc9fff00320be31ee88004cba20ad0e400d0f40f00fad0e408dc000ad0f408dc100204b2aa9018df62d20252320912620412820e5262008214cf920ad8700f015ad8400d011a9058d8100a92f8d8200200f294c372e60c907b0034c7221c907d0034c2523c908d0034c9224c909d0034cd921c90bd0034c2c34c90ed0034c2c34c90fd0034c2c34c910d0034c2c34c90cd0034c8b35c90dd0034c06374c9e224c25234c9224ad840038e9018ddb00a8201225b1a4d010a9158d8100a92f8d8200200f294c372e8dda00aedb0020c92fa000b1d48dd600c8b1d48dd70020de2fd022a00cb1d48d8100c8b1d48d82000d8100d00aa9cd8d8100a9308d8200200f294c372eadda008d80004c2523ad8e00d010a9a68d8100a92f8d8200200f294c372ea9008d8800ad8800cd024090034c8e22206925a000b18bcd8000d07e20b125204226d00820f925204226f06ead8b00aaa00fb18bf010a9a88d8100a9388d8200200f294c372ead0d40f01c200024cd0d409010a93f8d8100a92f8d8200200f294c372ead8b00aaa000a9ff918ba909205333f0034c372ea9608d8100a92f8d8200200f29203526200f29a9308d8100a92f8d8200200f294c372eee88004cf321a9798d8100a92f8d8200200f294c372ead8e00d010a9b38d8100a92f8d8200200f294c372ea9008d8800ad8800cd0240b055206925a000b18bc9ffd04420b125204226d00820f925204226f034a000ad8000918ba90a205333f0034c372ea96b8d8100a92f8d8200200f29203526200f29a9308d8100a92f8d8200200f294c372eee88004cb822a9938d8100a92f8d8200200f294c372e201225ad0c402902d013a00bb1a48d8100c8b1a48d8200200f2920372e200a36ad9e008d8100ad9f008d8200200f2920372e20372ead04378dc600ad05378dc70020462420e637a9008d89008d8800ad8800cd0240b04c206925a000b18bcd8000d03a20b125ad8900d010a9218d8100a92f8d8200200f294cad23a92d8d8100a92f8d8200200f29203526a9018d332e200f29a9008d332ea9018d8900ee88004c7423ad8900d020a9218d8100a92f8d8200200f29a9a38d8100a9388d8200200f2920372e4cfd23a9308d8100a92f8d8200200f2920372e4c372ead88008d3724a9008d38248d8800ad8800cd0240b014206925a000b18bc9ffd003ee3824ee88004c0e24ad37248d8800206925ad3824600000a00bb1b68dc600c8b1b68dc700adc6000dc700f042ad88008d9124a000b1c6c9fff02b8d8800206925a001b1c6f006a000b18bd008a001b1c6a000918badc6001869028dc60090d3eec7004c5424ad91248d88002069256000a9008d89008d8800ad8800cd0240b04b206925a000b18bc9ffd03a20b125ad8900d010a9328d8100a92f8d8200200f294cd224a92d8d8100a92f8d8200200f29203526a9018d332e200f29a9008d332ea9018d8900ee88004c9a24ad8900d010a9558d8100a92f8d8200200f294c372ea9308d8100a92f8d8200200f294c372ead800038e901201c25608dd900290f0a0a0a0a8da800add9004a4a4a4a8da900add9004a4a4a8dab00add90029070a0a0a0a0a186da8008da800ada9006dab008da900ada800186da6008da400ada9006da7008da50060ad88004a4a4a4a8d8c00ad8800290f0a0a0a0a186da0008d8b00ad8c006da1008d8c0060484a4a4a4a8da30068290f0a0a0a0a186da0008da200ada3006da1008da300a000b1a26020f925ad8b00aaa009b18bf03a8de200a00ab18b8de000a00bb18b8de100a000b1e0200826f00da001b1e08d8f00c8b1e08d9000ade0001869058de0009003eee100cee200d0d760a001b18b8d8f00a002b18b8d9000608dd9004a4a4aaaadd9002907a8b9c530209331608dd9004a4a4aaaadd9002907a8b9c53049ff20933120b13160ad8f008d8100ad90008d820060ad8f008dd200ad90008dd30020b429a9008d9100ac9100cc8e00f01e20fc29f02b8d9200ad9100186d8d00aabd0006cd9200d018ee91004c5626ac910020fc29f007ad8e00c9039003a90160a90060a9008d870020e627202e28c99bf038c97ed00ead8700f0f0ce870020e6274c9926c9619007c97bb0df38e920c92090d8c960b0d4ae8700e019b0cd9d0006ee870020e6274c9926a227a9009de0a3ca10fa600000ad8700d00160adec00f005a99b20192ea93e20192ead8400d00ea9008de326ad87008de4264c6327a97d8d8100a9278d8200ae8400caf013a000b18148ee8100d003ee820068d0f24c1a27200f29ad8e00f040a92020192e20df30c9fff0128d880020692520b125203526200f294c7827ad8d008de326186d8e008de426ade326cde426b00daabd000620192eeee3264c6327a99b4c192e5345564552004a494800565943484f44005a41504144004e41484f525500444f4c55005349545541434500494e56454e54415200534542455200504f4c4f5a00504f555a494a00504f4d4f430050524f5a4b4f554d454a004f5445565249005a415652490044454a00a200bd1f28f00a20cb2c9de0a3e84ce827a200ec8700b00dbd000620cb2c9deea3e84cf927a9809deea3e8e01ab009a9009deea3e84c1128605a4144454a205052494b415a3a2000a210a9079d4203a9009d48039d49032056e460a9008d84008d8d008d8e00a200ec8700b00bbd0006c920d004e84c4e288e8a00ec8700b00bbd0006c920f004e84c61288a38ed8a008d9300ad8a008d9700a9068d9800a9448d9500a92e8d9600a000b195f054a000cc9300f012b1978d9200b195f025cd9200d020c84c9628b195f00fad9300c9039011b195f004c84cb828c8b1958d84004ce928a000b195f004c84ccb28c8c898186d95008d9500a9006d96008d96004c8e2860ad8a00186d9300aaec8700b00bbd0006c920d004e84cf1288e8d00ad870038ed8d008d8e0060ad81008dd200ad82008dd30020b429a00020fc29f063c99bd00920192e2089294c1e29c920d014adec00f009c928b005a92020192e2089294c1e29209829adec00186d9c006d332ec929900aadec00f005a99b20192ea9008ded00aded00cd9c00b00da820fc2920192eeeed004c6a29ad9c00208b294c1e2960a901186db8008db8009003eeb90060a000a9008d9c0020fc29f00fc99bf00bc920f007ee9c00c84c9f2960ad4a2af014add300c920901fc9389009d019add200c9bcb012add2008db800add3008db900a9ff8dd40060add2008db800add300293f09408db900add3004a4a4a4a4a4a8dd40060add400c9ffd003b1b8600a0a09e38d01d3b1b848a9ff8d01d36860a9008dd500a9408dd600a000b1d548ad492a0a0a09e38d01d36891d5a9ff8d01d3c8d0e8eed600add600c980d0deee492a600000a97d20192ea9008dec00a9018dec2ca002a9ff20082ba004a9ff20082ba006a9ff20082b20372e20372ea008a9ff20082ba00aa9ff20082ba00ca9ff20082ba00ea9ff20082ba010a9ff20082ba012a9ff20082b20372e20372ea014a9ff20082ba016a9ff20082ba018a9ff20082ba01aa9ff20082ba01ca9ff20082ba01ea9ff20082ba020a9ff20082ba5148d182ea9018df62dadfc02c9fff0f9a9ff8dfc02a97d20192ea9188dec2ca9008dec0060b1c08dd200c8b1c08dd300608d122e20fc2aadd2000dd300f032ad122ef01e204c2b8d132ea92838ed132e90104af00d8d132ea92020192ece132ed0f6add2008d8100add3008d8200200f2920372e6020b429a00020fc29f004c84c512b9860a200bd802b9d30a0e8e026d0f5a9308d3002a9a08d3102a9408558a9a48559a9a8856a604200a0704218a40202020202020202020202020202020202020202020202027042e0a34130a0a227a9009d00a0ca10faa9e08dd500a9a38dd600a205a000a90091d5c8d0fbeed600cad0f1a9188dec2ca9008ded2c8dee2c60c99bd00fadee2cf004201f2c60a9018dee2c60c97dd0034c992c8def2cadee2cf008a9008dee2c201f2caded2cc9289003201f2c20322cadef2c20cb2caced2c91c4eeed2c60a9008ded2cadec2cc918b004eeec2c604c532ca9188dc400a9a48dc500aeec2cf011adc4001869288dc4009003eec500cad0ef60a9188dc400a9a48dc500a9408dc600a9a48dc700a218a027b1c691c48810f9adc6008dc400adc7008dc500adc6001869288dc6009003eec700cad0daa027a90091c48810fb60a9188dc400a9a48dc500a219a027a90091c48810fbadc4001869288dc4009003eec500cad0e6a9008dec2c8ded2c8dee2c608df02c29808df12cadf02c297fc920b00569404ce82cc960b00338e9200df12c60180000000000a9008df62dad0e400d0f40d0034c9f2dad0e408dc000ad0f408dc100a00020fc2aadd2000dd300d0034c9f2d204c2b8d142ec900d0034c9f2d1869288df92d1869288dfa2da9008dfb2da9008dd500a9a18dd600a9018df72dadfb2dcdf92d900438edf92d8dfc2dc928900a38e928a820fc294c6a2da92020cb2ca00091d5eed500d003eed600eefb2dadfb2dcdfa2dd0c7a9408558a9a48559a9008df82da9008df62da0a0a22da907205ce460488a489848adf62df044cef72dd03fa9088df72dadd50048add60048adf82d1869008dd500a9a169008dd600a027b1d59900a08810f8688dd600688dd500eef82dadf82dcdf92d9005a9008df82d68a868aa684c62e40000000000000000a51438ed182ec908b0034cfe2da5148d182e6000000000000000008d322ec99bd008a9008dec004c2b2eeeec00ad322e20d92b600000000000a9038d8100a92f8d82004c0f29530001534556455200014a00024a49480002560003565943484f4400035a00045a4150414400044e00054e41484f52550005440006444f4c550006534954554143450007490008494e56454e54415200084241544f4800085345424552000956455a4d490009504f4c4f5a000a504f555a494a000b504f4d4f43000c48454c50000c50524f5a4b4f554d454a000d58000d4f5445565249000e4f544556524954000e5a41565249000f5a4156524954000f44454a00104441540010003e20009b00544f4d55204e45524f5a554d494d2e0054554459204e454a44452e005649444953205a44453a20002c20002e004d4153205520534542453a2000544f4c494b2056454349204e45504f42455245532e004e454d4153204e49432e00565a414c204a53493a2000504f4c4f5a494c204a53493a2000544144592054414b4f564f5520564543204e45564944494d2e0054414b4f564f5520564543204e454d41532e00434f204d414d20565a49543f00434f204d414d20504f4c4f5a49543f00453a9b4b3a9b8a0a186910186da4008dd400ada50069008dd50060add6000dd700d003a90160a9008dd800acd800b1d6d0034cbf30c901f01dc902f042c903f04fc904f05ec905d0034c8330c906d0034cac304cc230acd800c8b1d68dd9004a4a4aaa20863148add9002907a8b9c5308dd900682dd900d0034cc2304c7730acd800c8b1d6cd8000f0034cc2304c7730acd800c8b1d6208d25c9fff0034cc2304c7730acd800c8b1d6208d25cd8000f0034cc230add8001869038dd8004cee2facd800c8b1d68dd9004a4a4aaa20863148add9002907a8b9c5308dd900682dd900f0034cc2304c7730acd800c8b1d6208d25c9ffd0034cc2304c7730a90160a90060010204081020408054554459205a4154494d204e454a44452e00a9008d8800ad8800cd0240b02f206925a000b18bcd8000f004c9ffd01520b125204226d01320f925204226d00b20a037d006ee88004ce430ad880060a9ff60a00ab1b6c9fff00320be3160a9008d352ead8b00aaa009b18bf04c8de200a00ab18b8de000a00bb18b8de100a000b1e0200826f00ea003b1e08d342ea004b1e08d352eade0001869058de0009003eee100cee200d0d6ad352ef00cad342e8d9e00ad352e8d9f00608cbc008aa8b1ba48acbc0068608cbc00488aa86831ba48acbc0068608cbc00488aa86811ba48acbc0068608cbc00488aa86891baacbc00608de4008dd9004a4a4aaaadd9002907a8b9c53020a23120b131ad880048a9008d8800ad8800cd0240b052206925ad8b00aaa009b18bf03f8de200a00ab18b8de000a00bb18b8de100a000b1e0cde400f016ade0001869058de0009003eee100cee200d0e44c3432ad8b00aaa008b18bc9fff003201c26ee88004ce031688d880060a9008de900ad0340290f0a0a0a0a8db200ad03404a4a4a4a8db300adb2000db300d0034c3533adb20038e9108db200adb300e9008db300adb200186dac008db600adb3006dad008db700a000b1b6cde600f0034c5a32a008b1b6c9fff008cd8000f0034c5a32a009b1b6f00dadde00208d25c9fff0034c5a32a001b1b6c9fff008cdde00f0034c5a32a002b1b6c9fff008cddf00f0034c5a32a003b1b68dd600a004b1b68dd70020de2fd0034c5a32a9018deb00a008b1b6c9fff009adeb001869028deb00a009b1b6f009adeb001869018deb00adeb00cde900b0034c5a32d0034c5a328de900adb2008db400adb3008db5004c5a32ade900f016adb400186dac008db600adb5006dad008db700a90160a900608de600ad88008dde00a9fe8ddf00203f32f03da007b1b6c9fff019ad88008de800a007b1b620be31201e31ade8008d8800206925203924a005b1b68d8100a006b1b68d82000d8100f006200f29a90160a90060ad8400c90bd00da90b8d8100a9358d82004c0f29c90ed00da92a8d8100a9358d82004c0f29c90fd00da93a8d8100a9358d82004c0f29a9498d8100a9358d82004c0f29ad8400c90ed00da9558d8100a9358d82004c0f29c90fd00da9678d8100a9358d82004c0f29c910d00da9788d8100a9358d82004c0f29a91a8d8100a9358d82004c0f29ad84008de600ad8e00d00620a6334c372eae8d00a9008ddd008a186903cd8700b023bd0006c920d018bd0106c94ed011bd0206c941d00abd0306c920d0034c7434e84c45344c8d348a38ed8d008d8e008a1869048ddc00ad870038eddc008ddd0020df30c9ffd0034cfb348dde00addd00d008a9fe8ddf004cc034addc008d8d00addd008d8e0020df30c9ffd0034cfb348ddf00203f32d00620e9334c372ea007b1b6c9fff00620be31201e31203924a005b1b68d8100a006b1b68d82000d8100d00620e9334c372e200f294c372ea9798d8100a92f8d8200200f294c372e434f204d414d20504f555a49543f004e4943205345204e455354414c4f2e00434f204d414d204f5445565249543f00434f204d414d205a41565249543f00434f204d414d204441543f004e454a444520544f204f5445565249542e004e454a444520544f205a41565249542e004e454d4153204b4f4d5520544f204441542e00a9ab8d8100a9358d8200200f2920372ea9e38d8100a9358d8200200f294c372e5052494b415a593a205345564552204a494820565943484f44205a415041449b4e41484f525520444f4c55205349545541434520494e5600534542455220504f4c4f5a20504f555a494a20504f555a494a2058204e4120599b504f4d4f4300201225a9008d04378d0537a006b1a48d9e00c8b1a48d9f00a008b1a4f0538de200a009b1a48de000a00ab1a48de100a000b1e08dd600a001b1e08dd70020de2ff01ca002b1e08d9e00a003b1e08d9f00a004b1e08d0437a005b1e08d0537ade0001869068de0009003eee100cee200d0be60a9008d362e8d04378d0537a9ff8d9d00a003b18b8d9e00a004b18b8d9f00ad8b00aaa00cb18bf05f8de200a00db18b8de000a00eb18b8de100a000b1e08dd600a001b1e08dd70020de2ff028a002b1e08d9e00a003b1e08d9f00a004b1e08d9d00a005b1e08d0437a006b1e08d0537a9018d362eade0001869078de0009003eee100cee200d0b2600000ad8e00d010a97d8d8100a9378d8200200f294c372e20df30c9ffd010a9798d8100a92f8d8200200f294c372e206925207c36ad362ed003202a31ad9e000d9f00d00aa9908d9e00a9378d9f00ad9e008d8100ad9f008d8200200f2920372ead9d00c9fff00320be31ad04378dc600ad05378dc7004c4624434f204d414d2050524f5a4b4f554d41543f004e4943205a564c4153544e49484f2e00ad8b00aaa009b18bf0368de200a00ab18b8de000a00bb18b8de100a001b1e08d8f00c8b1e08d9000204226d016ade0001869058de0009003eee100cee200d0dba90060a90160201225a98e8d8100a9388d8200200f29a9008d89008dda00adda00c906b026a8b1a4f01bad8900f00da92d8d8100a92f8d8200200f29ee8900adda00204038eeda004cfe37ad8900d00da99c8d8100a9388d8200200f294c372e8dd800a96b8d8100a9388d8200add800f016ced800a000b181ee8100d003ee8200c900d0f04c4d384c0f295345564552004a494800565943484f44005a41504144004e41484f525500444f4c55004d4f5a4e4520534d4552593a20004e494b414d2e004e49432e00544f484c45205345204e45444120565a49542e00';
+// Adresy: engine od $2000 (kód končí na $31BB); data $4000 až $9BFF (klasika 800XE).
+// Režim 130XE: texty jsou v extra bankách (4 x 16 KB, okno $4000-$7FFF, PORTB $D301); ostatní data zůstávají v hlavní paměti.
+// XEX_BKSTUB je adresa INIT rutiny enginu (kopie okna do banky); ověřeno při sestavení enginu.
+const XEX_ENGINE_ORG=0x2000, XEX_DATA_ORG=0x4000, XEX_DATA_END=0x9C00, XEX_BKSTUB=0x2A17, XEX_ENGINE_END=0x38BC;
+// Text do ATASCII: bez diakritiky, velká písmena, konec řádku = $9B.
+function xexText(s){
+  return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase()
+    .replace(/\n/g,'\u009b').replace(/[^\x20-\x7E\u009b]/g,'?');
+}
+// Data pro engine: sekvenční balení podle hlavičky (viz engine.asm). Velikosti se počítají z obsahu.
+// Hlavička (16 B): nmístností, start, npředmětů, npravidel, ukazatele (místnosti, předměty, pravidla, příznaky), režim textů (+12: 0 = 800XE, 1 = 130XE).
+// Tabulky: místnosti (48 B), předměty (16 B), pravidla (16 B), bitmapa příznaků (32 B), podmínky a záznamy popisků.
+// Texty: 800XE je v hlavní paměti za tabulkami; 130XE jsou v bankách, ukazatel = banka*$4000 + offset.
+function xexData(target){
+  const TXT130=target==='130';
+  const rooms=S.rooms, items=S.items, rules=S.rules;
+  const warn=[];
+  const ruleFlags=r=>[...(r.vznik||[]), ...String(r.setFlag||'').split(',')].map(f=>String(f).trim()).filter(Boolean);
+  const VERBNO={vezmi:9,poloz:10,pouzij:11,otevri:14,zavri:15,dej:16};
+  const rs=rules.filter(r=>VERBNO[r.verb]);
+  const skipped=rules.length-rs.length;
+  if(skipped) warn.push('vynechána pravidla neznámých sloves ('+skipped+')');
+  if(rooms.length>254) throw new Error('Místností je víc než 254 (číslo 255 je v enginu rezervované).');
+  if(items.length>253) throw new Error('Předmětů je víc než 253 (čísla 254 a 255 jsou v enginu rezervovaná).');
+  if(rs.length>255) throw new Error('Pravidel pro použití je víc než 255.');
+  // příznaky: pořadí podle prvního výskytu, bit v bitmapě
+  const flagList=[];
+  const flagIdx=n=>{
+    n=String(n||'').trim(); if(!n) return 255;
+    let k=flagList.indexOf(n);
+    if(k<0){ if(flagList.length>=256) throw new Error('Příznaků je víc než 256.'); flagList.push(n); k=flagList.length-1; }
+    return k;
+  };
+  items.forEach(it=>{flagIdx(it.flag); (it.stavy||[]).forEach(x=>flagIdx(x.flag));});
+  (S.flags||[]).forEach(x=>flagIdx(x&&x.flag));
+  rules.forEach(r=>ruleFlags(r).forEach(flagIdx));
+  items.forEach(it=>(it.popisy||[]).forEach(p=>flagIdx((p.vznik||[])[0])));
+  // pevné tabulky na začátku hlavní paměti
+  const OFF_ROOMS=16, OFF_ITEMS=OFF_ROOMS+48*rooms.length, OFF_RULES=OFF_ITEMS+16*items.length,
+        OFF_FLAGS=OFF_RULES+16*rs.length, OFF_TEXT=OFF_FLAGS+32;
+  const mem=new Uint8Array(XEX_DATA_END-XEX_DATA_ORG);
+  let sp=OFF_TEXT;
+  // hlavní paměť: tabulky, podmínky a záznamy (vždy); u 800XE i texty
+  const put=bytes=>{
+    if(sp+bytes.length>mem.length) throw new Error('Data se nevejdou do paměti Atari (od $'+XEX_DATA_ORG.toString(16)+' do $'+XEX_DATA_END.toString(16)+'). Zkraťte texty nebo je rozdělte.');
+    mem.set(bytes,sp); const a=XEX_DATA_ORG+sp; sp+=bytes.length; return a;
+  };
+  // banky 130XE: bajt 0 banky 0 je rezervovaný, texty začínají na $0100 (ukazatel s vyšším bajtem > 0)
+  const banks=[];
+  const newBank=()=>banks.push({buf:new Uint8Array(16384), cur:banks.length?1:0x0100});
+  const addStr=s=>{
+    const t=Uint8Array.from([...[...xexText(s)].map(c=>c.charCodeAt(0)),0]);
+    if(!TXT130) return put(t);
+    if(t.length>16383) throw new Error('Text je delší než 16 KB.');
+    if(!banks.length) newBank();
+    for(;;){
+      const bi=banks.length-1, b=banks[bi];
+      // ukazatel v rozsahu kódu enginu by se splet s přímou adresou: přeskočit
+      if(bi===0 && b.cur>=XEX_ENGINE_ORG && b.cur<XEX_ENGINE_END) b.cur=XEX_ENGINE_END;
+      if(b.cur+t.length<=16384) break;
+      if(banks.length>=4) throw new Error('Texty se nevejdou do 130XE (4 banky po 16 KB).');
+      newBank();
+    }
+    const bi=banks.length-1, b=banks[bi], off=b.cur;
+    b.buf.set(t,off); b.cur+=t.length;
+    return bi*16384+off;
+  };
+  const put16=(arr,o,v)=>{arr[o]=v&255; arr[o+1]=v>>8;};
+  const roomNo=id=>{const k=rooms.findIndex(r=>r.id===id); return k<0?0:k+1;};
+  const itemIdx=id=>items.findIndex(x=>x.id===id);
+  // přesuny předmětů: dvojice (předmět, místo: 0 nikde, 255 inventář, jinak místnost), konec 255; vrací ukazatel nebo 0
+  const movesPtr=list=>{
+    const mv=[];
+    (list||[]).forEach(g=>{
+      const nm=String((g&&g.item)||'').trim(); if(!nm) return;
+      const k=items.findIndex(x=>norm(x.name)===norm(nm)||x.id===nm);
+      if(k<0){warn.push('přesouvaný předmět „'+nm+'“ ve hře není'); return;}
+      const lc=String(g.loc||''); mv.push(k, lc==='INV'?255:(lc?(roomNo(lc)||0):0));
+    });
+    return mv.length?put(Uint8Array.from([...mv,255])):0;
+  };
+  // blok podmínek: trojice [druh, a, 0], konec 0; druh 1 příznak, 2 místnost, 3 předmět v INV, 5 příznak nenastaven, 6 předmět mimo INV
+  const cond=list=>{
+    const parts=[];
+    (list||[]).forEach(c=>{
+      const p=parseC(c); if(p.empty) return;
+      if(p.name.startsWith('m:')){
+        if(p.neg) throw new Error('Záporná podmínka místnosti (!m:) XEX zatím nepodporuje.');
+        parts.push(2,roomNo(p.name.slice(2)),0); return;
+      }
+      const nm=p.name.replace(/^u:/,''); const k=norm(nm);
+      const ix=items.findIndex(x=>norm(x.name)===k);
+      if(p.neg){ if(ix>=0) parts.push(6,ix,0); else parts.push(5,flagIdx(nm),0); return; }
+      if(ix>=0) parts.push(3,ix,0); else parts.push(1,flagIdx(nm),0);
+    });
+    if(!parts.length) return 0;
+    parts.push(0);
+    return put(Uint8Array.from(parts));
+  };
+  // místnosti (48 B): východy 0–5, popis +6, počet popisků +8, ukazatel popisků +9, název +11, podmínky směrů +16, hlášky +28
+  rooms.forEach((r,i)=>{
+    const o=OFF_ROOMS+i*48;
+    DIRS.forEach(([d],j)=>{mem[o+j]=roomNo((r.exits||{})[d]||'');});
+    put16(mem,o+6,addStr(r.popis||''));
+    DIRS.forEach(([d],j)=>{
+      put16(mem,o+16+j*2,cond((r.xconds||{})[d]));
+      const t=(r.xmsg||{})[d]||'';
+      put16(mem,o+28+j*2,t?addStr(t):0);
+    });
+    put16(mem,o+11,addStr(r.name||r.id||''));
+    const pl=(r.popisy||[]).filter(p=>p.text);
+    if(pl.length){
+      const recs=new Uint8Array(pl.length*6);
+      pl.forEach((p,k)=>{put16(recs,k*6,cond(p.conds)); put16(recs,k*6+2,addStr(p.text)); put16(recs,k*6+4,movesPtr(p.predmety));});
+      mem[o+8]=pl.length;
+      put16(mem,o+9,put(recs));
+    }
+  });
+  // předměty (16 B): místnost 0, název +1, popis +3, základní příznak +8, počet stavů +9, ukazatel stavů +10,
+  // počet popisků +12, ukazatel popisků +13, druh (1 = statický) +15
+  items.forEach((it,i)=>{
+    const o=OFF_ITEMS+i*16;
+    mem[o]=it.room==='INV'?255:roomNo(it.room);
+    put16(mem,o+1,addStr(it.name||''));
+    put16(mem,o+3,addStr(it.popis||''));
+    const x=o+8;
+    mem[x]=flagIdx(it.flag);
+    mem[x+7]=it.tp==='stat'?1:0;
+    const st=(it.stavy||[]).filter(s=>s.flag&&s.name);
+    mem[x+1]=st.length;
+    if(st.length){
+      const recs=new Uint8Array(st.length*5);
+      // prázdný popis stavu = ukazatel 0: engine pak vypíše základní popis předmětu
+      st.forEach((s,k)=>{recs[k*5]=flagIdx(s.flag); put16(recs,k*5+1,addStr(s.name)); put16(recs,k*5+3,s.popis?addStr(s.popis):0);});
+      put16(mem,x+2,put(recs));
+    }
+    const pl=(it.popisy||[]).filter(p=>p.text);
+    mem[x+4]=pl.length;
+    if(pl.length){
+      const recs=new Uint8Array(pl.length*7);
+      pl.forEach((p,k)=>{
+        if((p.vznik||[]).length>1) warn.push('popisek u '+it.name+' má víc vzniklých podmínek (použita první)');
+        put16(recs,k*7,cond(p.conds)); put16(recs,k*7+2,addStr(p.text)); recs[k*7+4]=flagIdx((p.vznik||[])[0]); put16(recs,k*7+5,movesPtr(p.predmety));
+      });
+      put16(mem,x+5,put(recs));
+    }
+  });
+  // pravidla (16 B): sloveso 0, předmět 1, druhý předmět 2, podmínky 3, text 5, příznak 7, místnost 8, v INV 9, druhý příznak 10
+  rs.forEach((r,i)=>{
+    const o=OFF_RULES+i*16;
+    const ix=itemIdx(r.item);
+    if(ix<0) warn.push('pravidlo bez předmětu');
+    mem[o]=VERBNO[r.verb]; mem[o+1]=ix<0?255:ix;
+    mem[o+2]=r.item2?(itemIdx(r.item2)<0?254:itemIdx(r.item2)):254;
+    put16(mem,o+3,cond(r.conds));
+    put16(mem,o+5,r.text?addStr(r.text):0);
+    const rf=ruleFlags(r);
+    if(rf.length>2) warn.push('pravidlo má víc než dvě vzniklé podmínky (použity první dvě)');
+    mem[o+7]=rf[0]?flagIdx(rf[0]):255;
+    mem[o+10]=rf[1]?flagIdx(rf[1]):255;
+    const wr=String(r.where||'');
+    mem[o+8]=wr.startsWith('r:')?(roomNo(wr.slice(2))||255):255;
+    mem[o+9]=r.inv?1:0;
+    put16(mem,o+11,movesPtr(r.predmety));
+  });
+  // bitmapa příznaků: příznaky nastavené na začátku hry (základní příznaky nastaví engine při startu)
+  (S.flags||[]).forEach(x=>{const k=flagIdx(x&&x.flag); if(x&&x.start&&k<255) mem[OFF_FLAGS+(k>>3)]|=1<<(k&7);});
+  // hlavička
+  mem[0]=rooms.length; mem[1]=roomNo(S.start)||1; mem[2]=items.length; mem[3]=rs.length;
+  put16(mem,4,XEX_DATA_ORG+OFF_ROOMS); put16(mem,6,XEX_DATA_ORG+OFF_ITEMS);
+  put16(mem,8,XEX_DATA_ORG+OFF_RULES); put16(mem,10,XEX_DATA_ORG+OFF_FLAGS);
+  // bajt 12: bit 0 = režim 130XE, bity 1-7 = barva pozadí; bajt 13 = barva textu. Barvy jsou pevné: černé pozadí, bílé písmo.
+  const cTxt=0x0E, cBg=0x00;
+  mem[12]=(TXT130?1:0)|(cBg&0xFC)|((S.nastaveni||{}).nazvy===false?2:0);   // bit 1 = nevypisovat názvy místností
+  mem[13]=Math.max(0,Math.min(255,parseInt((S.nastaveni||{}).maxInv,10)||0));   // bajt 13 = max. počet předmětů v inventáři (0 = bez omezení); barva textu je v enginu pevná
+  // úvodní obrazovka: záznam 34 B (ukazatele na texty, 0 = prázdné): scroll, název 1-3, autoři a datum 1-6, volné řádky 1-7
+  const U=S.uvod||{}, un=U.nazev||[], ua=U.autor||[], uvol=U.volne||[];
+  const scUser=String(U.scroll||'').trim();
+  if(scUser.length>70) throw new Error('Scroller je delší než 70 znaků.');
+  if(uvol.some(t=>String(t||'').length>40)) throw new Error('Volný řádek úvodu je delší než 40 znaků.');
+  // scroller: text uživatele, pak automatický podpis (3 mezery, název, 3 mezery, adresa, 3 mezery), pak smyčka od textu
+  const scTxt=scUser?scUser+'   FLYers Text Engine (c)2026   fly.atari.org   ':'';
+  const uv=[scTxt,un[0],un[1],un[2],ua[0],ua[1],ua[2],ua[3],ua[4],ua[5],uvol[0],uvol[1],uvol[2],uvol[3],uvol[4],uvol[5],uvol[6]];
+  let titleAddr=0;
+  if(uv.some(t=>String(t||'').trim()!=='')){
+    const rec=new Uint8Array(34);
+    uv.forEach((t,k)=>put16(rec,k*2,String(t||'').trim()?addStr(String(t).trim()):0));
+    titleAddr=put(rec);
+  }
+  put16(mem,14,titleAddr);
+  if(TXT130 && banks.length){
+    // poslední banka může být kratší; okno se kopíruje celé (zbytek je nulový)
+  }
+  return {mem:mem.slice(0,sp), banks:banks.map(b=>b.buf), warn};
+}
+// Soubor XEX: hlavička $FFFF; segment enginu; u 130XE pro každou banku segment $4000-$7FFF + INITAD ($02E2) s kopírovací rutinou;
+// pak hlavní data na $4000 a RUNAD na start enginu. Banky se načítají dřív, aby hlavní tabulky v $4000 nepřepsaly.
+function xexBytes(target){
+  const eng=Uint8Array.from(ENGINE_HEX.match(/../g).map(h=>parseInt(h,16)));
+  const {mem:dat,banks,warn}=xexData(target);
+  const out=[0xFF,0xFF];
+  const seg=(org,bytes)=>{const e=org+bytes.length-1; out.push(org&255,org>>8,e&255,e>>8,...bytes);};
+  seg(XEX_ENGINE_ORG,eng);
+  banks.forEach(b=>{
+    seg(XEX_DATA_ORG,b);
+    seg(0x02E2,[XEX_BKSTUB&255,XEX_BKSTUB>>8]);
+  });
+  seg(XEX_DATA_ORG,dat);
+  out.push(0xE0,0x02,0xE1,0x02,XEX_ENGINE_ORG&255,XEX_ENGINE_ORG>>8);
+  return {bytes:Uint8Array.from(out), warn};
+}
+function downloadXex(target){
+  let res;
+  try{res=xexBytes(target||'800');}catch(err){msg='XEX se nepodařil: '+err.message;render();return;}
+  const bytes=res.bytes;
+  const name=(S.title||'textovka').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9_-]+/g,'_')||'textovka';
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+  const a=document.createElement('a'); a.href=url; a.download=name+(target==='130'?'_130':'')+'.xex';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  msg='XEX vytvořen ('+(target==='130'?'130XE':'800XE')+', '+bytes.length+' B).'+(res.warn.length?' Upozornění: '+[...new Set(res.warn)].join('; ')+'.':''); render();
+}
+// XEX-END
+
+// Záložky sloves: nejdřív Vzít, Položit, Použít; pak ostatní (bez Prozkoumat).
+const TAB_VERBS=['vezmi','poloz','pouzij'];
+const verbTabs=[...TAB_VERBS.map(id=>VERBS.find(v=>v.id===id)),...VERBS.filter(v=>v.item&&v.id!=='prozkoumej'&&!TAB_VERBS.includes(v.id))].filter(Boolean);
+const TABS=[['rooms','Místnosti'],['items','Předměty'],['flags','Podmínky'],...verbTabs.map(v=>[v.id,v.name]),['play','Hrát'],['export','Export']];
+const NONE=()=>({n:'',s:'',e:'',w:'',u:'',d:''});
+const NOLIST=()=>({n:[],s:[],e:[],w:[],u:[],d:[]});
+const WORDS={
+  situace:['situace','rozhlednout','rozhled','kde','mistnost','l'],
+  prozkoumej:['prozkoumej','kouknout','kouk','zkoumej','x','prohledej','popis'],
+  pouzij:['pouzij','pouzi','pouzit'],
+  vezmi:['vezmi','seber','vem','ber'],
+  poloz:['poloz','zahod','odloz','nech'],
+  inventar:['inventar','i','batoh'],
+  otevri:['otevri','otevrit'],
+  zavri:['zavri','zavrit'],
+  dej:['dej','dat'],
+  cekej:['cekej'],
+  help:['napoveda','help','?']
+};
+// Zkratky směrů jen česky: s = sever, j = jih, v = východ, z = západ, n = nahoru, d = dolů.
+const DM={sever:'n',s:'n',jih:'s',j:'s',vychod:'e',v:'e',zapad:'w',z:'w',nahoru:'u',n:'u',dolu:'d',d:'d'};
+const STOP=['do','na','k','ke','z','ze','si','se'];
+const SCOPE={
+  prozkoumej:l=>l===P.loc||l==='INV', pouzij:l=>l===P.loc||l==='INV',
+  otevri:l=>l===P.loc||l==='INV', zavri:l=>l===P.loc||l==='INV',
+  dej:l=>l===P.loc||l==='INV', vezmi:l=>l===P.loc, poloz:l=>l==='INV'
+};
+let S={title:'Moje textovka',start:'',rooms:[],items:[],rules:[]};
+let P={loc:'',iloc:{},flags:{},log:[]};
+let tab='rooms', msg='';
+const openRooms=new Set();
+const openItems=new Set();
+const openDirs=new Set();
+let pendingDel=null; // první klik na Smazat jen ukáže „Potvrdit“, až druhý klik smaže
+const openFlags=new Set(); // rozbalená přidaná příznaky (podle pořadí), aby se po překreslení nezavřela
+const openGroups=new Set(); // rozbalené bloky předmětů v záložkách sloves
+const openRules=new Set();
+
+/* ---------- DATA ---------- */
+const asArr=(c,a)=>Array.isArray(a)?a:(c?[c]:[]);
+function migrate(){
+  S.rules=S.rules||[];
+  // Přidané příznaky: dřív to byl jen text, teď je to {flag, popis}.
+  S.flags=(S.flags||[]).map(x=>typeof x==='string'?{flag:x,popis:''}:x);
+  const legacy=!S.migrated;
+  S.rooms.forEach(r=>{
+    r.exits=Object.assign(NONE(),r.exits||{});
+    const oldX=r.xconds||{}, leg=r.xcond||{};
+    r.xconds=NOLIST(); DIRS.forEach(([d])=>{r.xconds[d]=asArr(leg[d],oldX[d]);});
+    r.xmsg=Object.assign(NONE(),r.xmsg||{});
+    if(legacy){
+      if(r.descs) r.descs.forEach(e=>S.rules.push({verb:'situace',item:'',room:r.id,conds:asArr(e.cond,e.conds),text:e.text||'',setFlag:''}));
+      else if(r.desc) S.rules.push({verb:'situace',item:'',room:r.id,conds:[],text:r.desc,setFlag:''});
+    }
+    delete r.descs; delete r.desc; delete r.xcond;
+  });
+  S.items.forEach(it=>{
+    it.syn=it.syn||'';
+    delete it.labels;
+    if(!it.tp) it.tp='nos';
+    if(it.tp==='stat'&&(!it.room||it.room==='INV')) it.room=S.start||'';
+    if(legacy){
+      (it.descs||[]).forEach(e=>S.rules.push({verb:'prozkoumej',item:it.id,room:'',conds:asArr(e.cond,e.conds),text:e.text||'',setFlag:''}));
+      (it.uses||[]).forEach(u=>S.rules.push({verb:'pouzij',item:it.id,room:u.room||'',conds:asArr(u.cond,u.conds),text:u.text||'',setFlag:u.setFlag||''}));
+      if(it.setFlag) S.rules.push({verb:'vezmi',item:it.id,room:'',conds:[],text:'',setFlag:it.setFlag});
+    }
+    delete it.descs; delete it.uses; delete it.setFlag; delete it.desc;
+  });
+  S.rules.forEach(u=>{
+    if(u.where===undefined){ const pl=(u.places&&u.places[0])||u.room||''; u.where=pl==='INV'?'inv':(pl.startsWith('g:')||pl.startsWith('r:')?pl:(pl?'r:'+pl:'')); }
+    if(u.where==='inv'||u.where==='dosah'){ u.inv=u.where==='inv'||!!u.inv; u.where=''; }
+    if(u.where.startsWith('g:')) u.where='';
+    if(u.inv===undefined) u.inv=false;
+    delete u.places; delete u.room; if(u.item2===undefined) u.item2='';
+  });
+  S.rooms.forEach(r=>{ if(r.skupina===undefined) r.skupina=''; });
+  S.rooms.forEach(r=>{
+    if(r.popis===undefined){ const sr=S.rules.find(u=>u.verb==='situace'&&u.where==='r:'+r.id&&!(u.conds||[]).length); r.popis=sr?(sr.text||''):''; }
+  });
+  S.rooms.forEach(r=>{ if(!Array.isArray(r.popisy)) r.popisy=[]; });
+  // Pravidla Prozkoumat se přesunou jako další popisky k předmětům; místo a „Musíš mít u sebe“ se převedou na podmínky.
+  S.items.forEach(it=>{ if(!Array.isArray(it.popisy)) it.popisy=[]; });
+  S.rules=S.rules.filter(u=>{
+    if(u.verb!=='prozkoumej') return true;
+    const it=S.items.find(x=>x.id===u.item);
+    if(!it) return true;
+    const conds=[...(u.conds||[])];
+    if(u.where&&String(u.where).startsWith('r:')) conds.push('m:'+String(u.where).slice(2));
+    if(u.inv) conds.push(it.name);
+    const vznik=[...(u.vznik||[]), ...String(u.setFlag||'').split(',')].map(f=>String(f).trim()).filter(Boolean);
+    it.popisy.push({conds, text:u.text||'', vznik});
+    return false;
+  });
+  S.rules=S.rules.filter(u=>u.verb!=='situace');
+  S.migrated=true;
+}
+try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pa=v=>esc(JSON.stringify(v));
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim();
+const uid=p=>p+Math.random().toString(36).slice(2,7);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const room=id=>S.rooms.find(r=>r.id===id);
+const idx=id=>S.rooms.findIndex(r=>r.id===id);
+function startId(){
+  if(S.start&&room(S.start)) return S.start;
+  if(room('01')) return '01';
+  return S.rooms[0]?S.rooms[0].id:'';
+}
+const getAt=p=>p.reduce((o,k)=>o==null?o:o[k],S);
+function setAt(p,v){getAt(p.slice(0,-1))[p[p.length-1]]=v;}
+const rOpts=sel=>S.rooms.map(r=>`<option value="${esc(r.id)}"${r.id===sel?' selected':''}>${esc(r.id)}</option>`).join('');
+const roomOpts=(sel,any)=>`<option value="">${any}</option>`+rOpts(sel);
+const locOpts=(sel,tp)=>{
+  const rs=S.rooms.map(r=>`<option value="${esc(r.id)}"${r.id===sel?' selected':''}>místnost ${esc(r.id)}</option>`).join('');
+  if(tp==='stat') return rs;
+  return `<option value="">— nikde —</option><option value="INV"${sel==='INV'?' selected':''}>INV (u hráče)</option>`+rs;
+};
+const itemOpts=(sel,f)=>`<option value="">— žádný —</option>`+S.items.filter(i=>!f||f(i)).map(i=>`<option value="${esc(i.id)}"${i.id===sel?' selected':''}>${esc(i.name||i.id)}</option>`).join('');
+
+/* ---------- PODMÍNKY ---------- */
+const parseC=c=>{c=String(c||'').trim(); const neg=c[0]==='!'; return {name:neg?c.slice(1).trim():c, neg, empty:!c};};
+function holds(n){
+  if(n.startsWith('m:')) return P.loc===n.slice(2);
+  const nm=n.replace(/^u:/,''); const k=norm(nm); return !!P.flags[nm]||S.items.some(it=>P.iloc[it.id]==='INV'&&norm(it.name)===k);
+}
+function condOK(list){
+  return (list||[]).every(c=>{const p=parseC(c); if(p.empty) return true; const v=holds(p.name); return v!==p.neg;});
+}
+function allFlags(){
+  const s=new Set();
+  const add=c=>{const p=parseC(c); if(!p.empty && !p.name.startsWith('m:') && !S.items.some(it=>norm(it.name)===norm(p.name))) s.add(p.name);};
+  S.rooms.forEach(r=>DIRS.forEach(([d])=>(r.xconds[d]||[]).forEach(add)));
+  S.rules.forEach(r=>{(r.conds||[]).forEach(add); if(r.setFlag) s.add(r.setFlag);});
+  return [...s];
+}
+// Pravidlo platí, když: hráč je v místnosti r.where (pokud je vyplněna),
+// předmět (i druhý předmět u kombinace) je u hráče (r.inv) nebo aspoň v dosahu (místnost hráče nebo inventář).
+function ruleScore(r,itemId){
+  const has=id=>P.iloc[id]==='INV';
+  const near=id=>P.iloc[id]==='INV'||P.iloc[id]===P.loc;
+  const okItem=id=>r.inv?has(id):near(id);
+  if(itemId!==null && !okItem(itemId)) return 0;
+  if(r.item2 && !okItem(r.item2)) return 0;
+  if(r.where && r.where.startsWith('r:') && P.loc!==r.where.slice(2)) return 0;
+  return 1+(r.where?2:0)+(r.inv?1:0);
+}
+// Pravidla se berou odzadu (poslední v seznamu má přednost při shodě); pole Priorita se zrušilo.
+const sortedRules=()=>S.rules.slice().reverse();
+function matchRule(verb,itemId,item2){
+  let best=null, bs=0;
+  for(const r of sortedRules()){
+    if(r.verb!==verb) continue;
+    if(itemId!==null && r.item!==itemId) continue;
+    if(item2!==undefined && (r.item2||'')!==(item2||'')) continue;
+    if(!condOK(r.conds)) continue;
+    const s=ruleScore(r,itemId);
+    if(s>bs){best=r; bs=s;}
+  }
+  return best;
+}
+function pickLabel(list){
+  for(const e of list||[]) if(condOK(e.conds)) return e.text;
+  return '';
+}
+
+/* ---------- EDITOR ---------- */
+// Příznaky zadané u předmětů a jejich stavů: nabízí se ve výběru u podmínek.
+function knownFlags(){
+  const s=new Set();
+  S.items.forEach(it=>{
+    if(it.flag&&it.flag.trim()) s.add(it.flag.trim());
+    (it.stavy||[]).forEach(x=>{if(x.flag&&x.flag.trim()) s.add(x.flag.trim());});
+  });
+  (S.flags||[]).forEach(x=>{const f=String((x&&x.flag)||'').trim(); if(f) s.add(f);});
+  return [...s];
+}
+// Záložka Příznaky: kde se který příznak používá a ruční seznam přidaných příznaků.
+function vFlags(){
+  const org={};
+  const add=(f,t)=>{f=String(f||'').trim(); if(!f) return; (org[f]=org[f]||new Set()).add(t);};
+  S.items.forEach(it=>{
+    add(it.flag,'základní příznak předmětu '+it.name);
+    (it.stavy||[]).forEach(s=>add(s.flag,'stav předmětu '+it.name));
+  });
+  S.rules.forEach(r=>{
+    (r.vznik||[]).forEach(f=>add(f,'vzniklá podmínka'));
+    String(r.setFlag||'').split(',').forEach(f=>add(f,'vzniklá podmínka'));
+  });
+  (S.flags||[]).forEach(x=>add(x&&x.flag,'přidaný příznak'));
+  const popisOf={};
+  (S.flags||[]).forEach(x=>{const f=String((x&&x.flag)||'').trim(); if(f&&x.popis) popisOf[f]=x.popis;});
+  const rows=Object.keys(org).map(f=>`<div class="card" style="margin:6px 0"><b>${esc(f)}</b> <span class="hint">${esc([...org[f]].join(', '))}</span>${popisOf[f]?`<div class="hint" style="margin-top:4px">${esc(popisOf[f])}</div>`:''}</div>`).join('')||'<p>Zatím žádné příznaky.</p>';
+  const extra=(S.flags||[]).map((x,j)=>`<details class="card" style="margin:6px 0" data-fk="${j}" ${openFlags.has(String(j))?'open':''}>
+      <summary><b>${esc(x.flag||'(bez názvu)')}</b> <span class="hint">${esc(x.popis||'')}</span></summary>
+      <div class="bar"><input data-p="${pa(['flags',j,'flag'])}" value="${esc(x.flag||'')}" placeholder="např. kli2" style="flex:1"><button class="del" data-a="del" data-p="${pa(['flags',j])}">${pendingDel==='del|'+JSON.stringify(['flags',j])?'Potvrdit smazání':'Smazat'}</button></div>
+      <label>Popisek<textarea data-p="${pa(['flags',j,'popis'])}" placeholder="zde napiš popisek">${esc(x.popis||'')}</textarea></label><label class="chk"><input type="checkbox" data-p="${pa(['flags',j,'start'])}" ${x.start?'checked':''}> Nastavený na začátku hry</label>
+    </details>`).join('');
+  return `<h4>Základní podmínky</h4>${rows}<h4>Podmínky</h4>${extra}<div class="bar"><button data-a="add" data-p="${pa(['flags'])}" data-new="${pa({flag:'',popis:''})}">+ Příznak</button></div>`;
+}
+function vConds(arr){
+  const list=getAt(arr)||[];
+  const kf=knownFlags();
+  return list.map((c,j)=>{
+    const opts=`<option value="">— vyber příznak —</option>`+kf.map(f=>`<option value="${esc(f)}"${f===String(c).trim()?' selected':''}>${esc(f)}</option>`).join('');
+    return `<div class="bar"><select data-p="${pa([...arr,j])}">${opts}</select><input data-p="${pa([...arr,j])}" value="${esc(c)}" placeholder="nebo napiš ručně: příznak, název předmětu, m:01 (hráč je v místnosti 01)"><button class="del" data-a="del" data-p="${pa([...arr,j])}">×</button></div>`;
+  }).join('')
+    + `<div class="bar"><button data-a="add" data-p="${pa(arr)}" data-new="${pa('')}">+ Podmínka</button></div>`;
+}
+// Přesuny předmětů v pravidle: předmět (výběr nebo ručně napsaný název) a kam se přesune: nikde, INV, místnost
+function vGot(arr){
+  const list=getAt(arr)||[];
+  return list.map((g,j)=>{
+    const cur=String((g&&g.item)||'').trim();
+    const opts=`<option value="">— vyber předmět —</option>`+S.items.map(it=>`<option value="${esc(it.name)}"${norm(it.name)===norm(cur)&&cur?' selected':''}>${esc(it.name||it.id)}</option>`).join('');
+    return `<div class="bar"><select data-p="${pa([...arr,j,'item'])}">${opts}</select><input data-p="${pa([...arr,j,'item'])}" value="${esc(cur)}" placeholder="nebo napiš ručně název předmětu"><select data-p="${pa([...arr,j,'loc'])}">${locOpts((g&&g.loc)||'','nos')}</select><button class="del" data-a="del" data-p="${pa([...arr,j])}">×</button></div>`;
+  }).join('')
+    + `<div class="bar"><button data-a="add" data-p="${pa(arr)}" data-new="${pa({item:'',loc:''})}">+ Předmět</button></div>`;
+}
+function vLabels(base){
+  const list=getAt(base)||[];
+  return `<h4>Popisek předmětu</h4>`+list.map((e,k)=>`<div class="desc">
+      <label>Text ${k+1}<input data-p="${pa([...base,k,'text'])}" value="${esc(e.text)}"></label>
+      <div class="hint">Podmínky (všechny musí platit):</div>
+      ${vConds([...base,k,'conds'])}
+      <div class="bar"><button class="del" data-a="del" data-p="${pa([...base,k])}">Smazat</button></div>
+    </div>`).join('')
+    + `<div class="bar"><button data-a="add" data-p="${pa(base)}" data-new="${pa({text:'',conds:[]})}">+ Popisek</button></div>
+    <p class="hint">Předmět se v místnosti ukáže s prvním popiskem, jehož podmínky platí. Když žádný neplatí, není vidět.</p>`;
+}
+function vRoom(i,r){
+  const b=['rooms',i];
+  return `<details class="card" data-rid="${esc(r.id)}" ${openRooms.has(r.id)?'open':''}>
+    <summary>${esc(r.name||'(bez názvu)')} <span class="hint">[${esc(r.id)}]</span></summary>
+    <div class="grid">
+      <label>ID (bez mezer)<input data-p="${pa([...b,'id'])}" value="${esc(r.id)}"></label>
+      <label>Název<input data-p="${pa([...b,'name'])}" value="${esc(r.name)}"></label>
+    </div>
+    <label><span>Popis místnosti <span class="hint" style="font-weight:400">(základní popisek)</span></span><textarea data-p="${pa([...b,'popis'])}">${esc(r.popis||'')}</textarea></label>
+    ${(r.popisy||[]).map((p,k)=>`<div class="card" style="margin:6px 0"><div class="hint">Podmínky popisku:</div>${vConds([...b,'popisy',k,'conds'])}<label>Další popisek<textarea data-p="${pa([...b,'popisy',k,'text'])}" placeholder="zde napiš popisek">${esc(p.text||'')}</textarea></label><div class="hint">Přesuny předmětů:</div>${vGot([...b,'popisy',k,'predmety'])}<div class="bar"><button class="del" data-a="del" data-p="${pa([...b,'popisy',k])}">${pendingDel==='del|'+JSON.stringify([...b,'popisy',k])?'Potvrdit smazání':'Smazat'}</button></div></div>`).join('')}
+    <div class="bar"><button data-a="add" data-p="${pa([...b,'popisy'])}" data-new="${pa({conds:[],text:''})}">+ Další popisek</button></div>
+    <h4>Směry</h4>
+    ${DIRS.map(([d,n])=>{
+      const k=r.id+':'+d;
+      const lab=r.exits[d]?`${n} → místnost ${esc(r.exits[d])}`:`${n} — žádný`;
+      return `<details class="card" data-rdir="${esc(k)}" ${openDirs.has(k)?'open':''}><summary>${lab}</summary>
+      <label>Cíl<select data-p="${pa([...b,'exits',d])}">${roomOpts(r.exits[d],'— žádný —')}</select></label>
+      <label>Zpráva, když cesta neplatí<input data-p="${pa([...b,'xmsg',d])}" value="${esc(r.xmsg[d])}"></label>
+      <div class="hint">Podmínky směru:</div>
+      ${vConds([...b,'xconds',d])}
+    </details>`;
+    }).join('')}
+    <div class="bar"><button class="del" data-a="delRoom" data-i="${i}">${pendingDel==='delRoom|'+i?'Potvrdit smazání':'Smazat místnost'}</button></div>
+  </details>`;
+}
+function vRooms(){
+  let h=`<div class="bar"><label style="flex-direction:row;align-items:center;gap:6px">Startovní místnost <select data-p="${pa(['start'])}">${roomOpts(startId(),'— žádná —')}</select></label><button data-a="addRoom">+ Místnost</button></div>`;
+  if(!S.rooms.length) h+='<p>Zatím žádné místnosti.</p>';
+  S.rooms.forEach((r,i)=>h+=vRoom(i,r));
+  return h;
+}
+function condWords(c){
+  const p=parseC(c); if(p.empty) return '';
+  if(p.name.startsWith('m:')) return (p.neg?'hráč není':'hráč je')+' v místnosti '+p.name.slice(2);
+  const nm=p.name.replace(/^u:/,'');
+  if(S.items.some(it=>norm(it.name)===norm(nm))) return (p.neg?'nemá u sebe ':'má u sebe ')+nm;
+  return 'příznak '+nm+(p.neg?' NENÍ nastaven':' je nastaven');
+}
+// Příznak je povinný: prázdné pole je červené a pod ním je hláška.
+function flagField(path,val,note){
+  const empty=!String(val||'').trim();
+  const style=empty?'border:2px solid #c0392b;background:#fdecea':'';
+  const hint=note?`<span class="hint">${esc(note)}</span>`:'';
+  return `<label>Příznak<input data-p="${pa(path)}" value="${esc(val||'')}" style="${style}" placeholder="tři písmena názvu + číslo, např. kli0">${hint}${empty?'<span style="color:#c0392b;font-size:14px">Chybí příznak – vyplň ho</span>':''}</label>`;
+}
+function itemStates(i,it){
+  const b=['items',i,'stavy'];
+  const list=it.stavy||[];
+  const rows=list.map((s,j)=>`<div class="card" style="margin:8px 0"><div class="grid">
+      ${flagField([...b,j,'flag'],s.flag)}
+      <label>Název<input data-p="${pa([...b,j,'name'])}" value="${esc(s.name||'')}" placeholder="zde napiš název"></label>
+      <label>Popis<textarea data-p="${pa([...b,j,'popis'])}" placeholder="zde napiš popisek">${esc(s.popis||'')}</textarea></label>
+    </div>
+    <div class="bar"><button class="del" data-a="del" data-p="${pa([...b,j])}">${pendingDel==='del|'+JSON.stringify([...b,j])?'Potvrdit smazání':'Smazat stav'}</button></div></div>`).join('');
+  return `<h4>Další možnost předmětu</h4>${rows}<div class="bar"><button data-a="add" data-p="${pa(b)}" data-new="${pa({flag:'',name:'',popis:''})}">+ Další možnost</button></div>`;
+}
+function vItem(i,it){
+  const b=['items',i];
+  const tp=it.tp||'nos';
+  const info=it.room==='INV'?'INV':it.room?'místnost '+esc(it.room):'nikde';
+  return `<details class="card" data-iid="${esc(it.id)}" ${openItems.has(it.id)?'open':''}><summary><b>${esc(it.name)}</b> — ${info}</summary>
+    <div class="grid">
+      ${flagField([...b,'flag'],it.flag,'výchozí stav při startu hry')}
+      <label>Název (jak se píše do hry)<input data-p="${pa([...b,'name'])}" value="${esc(it.name)}" placeholder="zde napiš název"></label>
+      <label>Popisek<textarea data-p="${pa([...b,'popis'])}" placeholder="zde napiš popisek">${esc(it.popis||'')}</textarea></label>
+      <label>Umístění<select data-p="${pa([...b,'room'])}">${locOpts(it.room,tp)}</select></label>
+    </div>
+    <h4>Další popisky (Prozkoumat)</h4>
+    ${(it.popisy||[]).map((p,k)=>`<div class="card" style="margin:6px 0"><div class="hint">Podmínky popisku:</div>${vConds([...b,'popisy',k,'conds'])}<label>Další popisek<textarea data-p="${pa([...b,'popisy',k,'text'])}" placeholder="zde napiš popisek">${esc(p.text||'')}</textarea></label><div class="hint">Vzniklé podmínky:</div>${vConds([...b,'popisy',k,'vznik'])}<div class="hint">Přesuny předmětů:</div>${vGot([...b,'popisy',k,'predmety'])}<div class="bar"><button class="del" data-a="del" data-p="${pa([...b,'popisy',k])}">${pendingDel==='del|'+JSON.stringify([...b,'popisy',k])?'Potvrdit smazání':'Smazat'}</button></div></div>`).join('')}
+    <div class="bar"><button data-a="add" data-p="${pa([...b,'popisy'])}" data-new="${pa({conds:[],text:'',vznik:[]})}">+ Další popisek</button></div>
+    ${itemStates(i,it)}
+    <div class="bar"><button class="del" data-a="delItem" data-i="${i}">${pendingDel==='delItem|'+i?'Potvrdit smazání':'Smazat předmět'}</button></div>
+  </details>`;
+}
+function vItems(){
+  let h=`<p class="hint">Zadáváte počáteční pozici předmětů.</p><div class="bar"><button data-a="addItem" data-tp="nos">+ Nositelný předmět</button><button data-a="addItem" data-tp="stat">+ Statický předmět</button></div>`;
+  if(!S.items.length) h+='<p>Zatím žádné předměty.</p>';
+  const grp=(tp,title)=>{
+    const idx=S.items.map((it,i)=>i).filter(i=>(S.items[i].tp||'nos')===tp);
+    return idx.length?`<h4>${title}</h4>`+idx.map(i=>vItem(i,S.items[i])).join(''):'';
+  };
+  h+=grp('nos','Nositelné předměty')+grp('stat','Statické předměty');
+  return h;
+}
+function groups(){return [...new Set(S.rooms.map(r=>r.skupina).filter(Boolean))];}
+function placeOpts(sel){
+  const g=groups().map(x=>`<option value="g:${esc(x)}"${sel==='g:'+x?' selected':''}>Skupina: ${esc(x)}</option>`).join('');
+  return `<option value="">— vyber —</option>`+rOpts(sel)+g+`<option value="INV"${sel==='INV'?' selected':''}>Inventář (předmět u sebe)</option>`;
+}
+function ruleRoomOpts(sel){
+  let h=`<option value="">— kdekoli —</option>`;
+  S.rooms.forEach(r=>{const val='r:'+r.id; h+=`<option value="${esc(val)}"${sel===val?' selected':''}>${esc('místnost '+r.id)}</option>`;});
+  return h;
+}
+function vVerb(v){
+  const rows=S.rules.map((r,i)=>({r,i})).filter(x=>x.r.verb===v.id);
+  const NOUN=v.id==='prozkoumej'?['Popisek','popisek','popisky','popisků']:['Akce','akce','akce','akcí'];
+  const addBtn=it=>`<div class="bar"><button data-a="add" data-p="${pa(['rules'])}" data-new="${pa({verb:v.id,item:it?it.id:'',item2:'',where:'',inv:false,conds:[],text:'',setFlag:''})}">+ ${NOUN[0]}${it?' u '+esc(it.name):''}</button></div>`;
+  const card=(r,i,n)=>{
+    const b=['rules',i];
+    const lab=S.items.find(x=>x.id===r.item)?.name||'bez předmětu';
+    const what=r.text?r.text.slice(0,40):`(${n} ${plural(n)})`;
+    return `<details class="card" data-rk="${i}" ${openRules.has(i)?'open':''}><summary><b>${esc(lab)}</b> — ${esc(what)}</summary>
+      <div class="grid">
+        ${v.item?`<label>Předmět<select data-p="${pa([...b,'item'])}">${itemOpts(r.item, (v.id==='vezmi'||v.id==='poloz'||v.id==='dej')?(i=>i.tp!=='stat'):null)}</select></label>`:''}
+        ${v.item?`<label class="chk" style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:18px;height:18px;margin:0" data-p="${pa([...b,'inv'])}"${r.inv?' checked':''}><span>Musíš mít u sebe</span></label>`:''}
+        ${v.id==='pouzij'?`<label>Kombinace s dalším předmětem<select data-p="${pa([...b,'item2'])}">${itemOpts(r.item2)}</select></label>`:''}
+        <label>Kde používáš<select data-p="${pa([...b,'where'])}">${ruleRoomOpts(r.where)}</select></label>
+      </div>
+      <h4>Podmínky akce</h4>
+      ${vConds([...b,'conds'])}
+      <label>Text akce<textarea data-p="${pa([...b,'text'])}">${esc(r.text)}</textarea></label>
+      <h4>Vzniklé podmínky</h4>
+      ${vConds([...b,'vznik'])}
+      <h4>Přesuny předmětů</h4>
+      ${vGot([...b,'predmety'])}
+      <div class="bar"><button class="del" data-a="del" data-p="${pa(b)}">${pendingDel==='del|'+JSON.stringify(b)?'Potvrdit smazání':'Smazat pravidlo'}</button></div>
+    </details>`;
+  };
+  let h=`<p class="hint">${v.hint}</p><p class="hint">Pravidla se berou odzadu: to, co je v seznamu níž, má přednost. Pravidlo s podmínkou dej níž než pravidlo bez podmínky.</p>`;
+  if(!S.items.length) h+='<p>Nejdřív přidejte předměty v záložce Předměty.</p>';
+  const plural=n=>n===1?NOUN[1]:(n>1&&n<5?NOUN[2]:NOUN[3]);
+  S.items.forEach(it=>{
+    const mine=rows.filter(x=>x.r.item===it.id);
+    // Vzít, Položit a Dej: jen nositelné předměty (statický se zobrazí jen tehdy, když už má nějaké pravidlo)
+    if((v.id==='vezmi'||v.id==='poloz'||v.id==='dej')&&it.tp==='stat'&&!mine.length) return;
+    const key=v.id+'|'+it.id;
+    h+=`<details class="card" data-vgrp="${esc(key)}" ${openGroups.has(key)?'open':''}><summary><b>${esc(it.name)}</b> — (celkem ${mine.length} ${plural(mine.length)})</summary>
+      ${mine.map((x,k)=>card(x.r,x.i,k+1)).join('')}
+      ${addBtn(it)}
+    </details>`;
+  });
+  const orphan=rows.filter(x=>!S.items.some(it=>it.id===x.r.item));
+  if(orphan.length){
+    const key=v.id+'|none';
+    h+=`<details class="card" data-vgrp="${esc(key)}" ${openGroups.has(key)?'open':''}><summary><b>Bez předmětu</b> — ${orphan.length} ${plural(orphan.length)}</summary>${orphan.map((x,k)=>card(x.r,x.i,k+1)).join('')}</details>`;
+  }
+  return h;
+}
+
+/* ---------- EXPORT ---------- */
+function atari(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 .,!?:;()'\/-]/g,'');}
+const bstr=s=>{const t=atari(s); return t?`  .byte "${t}",$9B`:'  .byte $9B';};
+const condByte=(list,F)=>{
+  const ps=(list||[]).map(parseC).filter(p=>!p.empty).map(p=>{
+    if(p.name.startsWith('m:')){const rk=S.rooms.findIndex(r=>r.id===p.name.slice(2)); return [rk<0?255:64+rk,p.neg?1:0];}
+    const k=S.items.findIndex(it=>norm(it.name)===norm(p.name)); if(k>=0) return [128+k,p.neg?1:0];
+    return [F.indexOf(p.name),p.neg?1:0];
+  });
+  return '  .byte '+[ps.length,...ps.flat()].join(',');
+};
+function listAsm(p,entries,F){
+  entries=entries||[];
+  const L=[`${p}_N`,`  .byte ${entries.length}`,
+    `${p}_T`, entries.length?'  .word '+entries.map((_,k)=>`${p}_T${k}`).join(','):'  .word 0',
+    `${p}_C`, entries.length?'  .word '+entries.map((_,k)=>`${p}_C${k}`).join(','):'  .word 0'];
+  entries.forEach((e,k)=>L.push(`${p}_T${k}`,bstr(e.text),`${p}_C${k}`,condByte(e.conds,F)));
+  return L;
+}
+function genAsm(){
+  const R=S.rooms, I=S.items, RU=S.rules, F=allFlags(), L=[];
+  const ri=id=>idx(id), ii=id=>S.items.findIndex(x=>x.id===id);
+  const ptrs=(arr,fn)=>arr.length?'  .word '+arr.map(fn).join(','):'  .word 0';
+  const bytes=(arr,fn,dflt)=>arr.length?'  .byte '+arr.map(fn).join(','):'  .byte '+dflt;
+  L.push(`; ${atari(S.title)} - export z editoru textovek`,
+    '; Seznam (prefix): _N = pocet, _T = ukazatele na texty, _C = ukazatele na podminky.',
+    '; Podminka: pocet dvojic (index priznaku, negace 1 = musi byt nenastaven). Vsechny musi platit.',
+    '; Hodnota 128+n v podmince = predmet n ma u sebe. 255 = neexistujici predmet.',
+    `; Slovesa (index): ${VERBS.map((v,k)=>k+'='+v.id).join(' ')}`,
+    `; Priznaky: ${F.map(atari).join(', ')||'zadne'}`,
+    `ROOM_COUNT = ${R.length}`,`ITEM_COUNT = ${I.length}`,`RULE_COUNT = ${RU.length}`,`FLAG_COUNT = ${F.length}`,
+    `START_ROOM = ${Math.max(0,ri(startId()))}`,'',
+    '; Vychody na mistnost: sever, jih, vychod, zapad, nahoru, dolu (255 = zadny)',
+    'ROOM_EXITS');
+  R.forEach(r=>L.push('  .byte '+DIRS.map(([d])=>{const k=ri(r.exits[d]); return (!r.exits[d]||k<0)?255:k;}).join(',')+` ; ${atari(r.id)}`));
+  L.push('','ROOM_NAMES', ptrs(R,(_,i)=>`R${i}_NAME`));
+  L.push('ROOM_EXIT_LIST', ptrs(R,(_,i)=>`R${i}X`));
+  L.push('','ITEM_LOC', bytes(I,it=>it.room==='INV'?254:(ri(it.room)<0?255:ri(it.room)),255));
+  L.push('ITEM_MOVABLE', bytes(I,it=>it.tp==='stat'?0:1,1));
+  L.push('ITEM_NAMES', ptrs(I,(_,i)=>`I${i}_NAME`));
+  L.push('ITEM_SYNS', ptrs(I,(_,i)=>`I${i}_SYN`));
+  L.push('','; ---- Pravidla sloves ----');
+  L.push('RULE_VERB', bytes(RU,r=>VERBS.findIndex(v=>v.id===r.verb),255));
+  L.push('RULE_ITEM', bytes(RU,r=>{const k=ii(r.item); return k<0?255:k;},255));
+  L.push('RULE_ITEM2', bytes(RU,r=>{const k=ii(r.item2); return k<0?255:k;},255));
+  const G=groups();
+  const code=pl=>{ if(pl==='INV') return 254; if(pl&&pl.startsWith('g:')){const g=G.indexOf(pl.slice(2)); return g<0?null:128+g;} const k=pl?ri(pl):-1; return k<0?null:k; };
+  L.push('RULE_WHERE', bytes(RU,r=>{const w=r.where||''; if(!w.startsWith('r:')) return 255; const k=ri(w.slice(2)); return k<0?255:k;},255));
+  L.push('RULE_INV', bytes(RU,r=>r.inv?1:0,0));
+  L.push('RULE_FLAG', bytes(RU,r=>{const k=r.setFlag?F.indexOf(r.setFlag):-1; return k<0?255:k;},255));
+  L.push('RULE_TEXT', ptrs(RU,(_,k)=>`RU${k}_T`));
+  L.push('RULE_COND', ptrs(RU,(_,k)=>`RU${k}_C`));
+  RU.forEach((r,k)=>L.push(`RU${k}_T`,bstr(r.text),`RU${k}_C`,condByte(r.conds,F)));
+  L.push('','; ---- Mistnosti ----');
+  R.forEach((r,i)=>{
+    L.push(`R${i}_NAME`, bstr(r.name));
+    L.push(...listAsm(`R${i}X`, DIRS.map(([d])=>({text:r.xmsg[d],conds:r.xconds[d]})), F));
+  });
+  L.push('','; ---- Predmety ----');
+  I.forEach((it,i)=>{
+    L.push(`I${i}_NAME`, bstr(it.name), `I${i}_SYN`, bstr(it.syn));
+  });
+  return L.join('\n');
+}
+function vExport(){
+  return `<div class="card"><h3>Export pro MADS (ASM)</h3>
+    <textarea id="asm" class="code" readonly>${esc(genAsm())}</textarea>
+    <div class="bar"><button data-a="copy" data-target="asm">Kopírovat ASM</button></div></div>
+    <div class="card"><h3>Projekt (JSON)</h3>
+    <textarea id="json" class="code" readonly>${esc(JSON.stringify(S,null,1))}</textarea>
+    <div class="bar"><button data-a="copy" data-target="json">Kopírovat JSON</button></div>
+    <p>${esc(msg)}</p></div>`;
+}
+
+/* ---------- HRA ---------- */
+const PLAY_BTNS=VERBS.map(v=>[v.id,v.name]);
+function vPlay(){
+  if(!S.rooms.length) return '<p>Nejdřív přidej místnosti v záložce Místnosti.</p>';
+  return `<div class="bar verbs">${PLAY_BTNS.map(([v,l])=>`<button class="verb" data-verb="${v}">${l}</button>`).join('')}</div>
+    <div class="log" id="log">${P.log.map(t=>`<div>${esc(t)}</div>`).join('')}</div>
+    <form id="cmdForm"><input id="cmd" autocomplete="off" placeholder="např. jdi sever, seber klíč, použij klíč"><button>OK</button></form>
+    <div class="bar"><button data-a="newGame">${pendingDel==='newGame|'?'Potvrdit novou hru (smaže vše)':'Nová hra'}</button></div>`;
+}
+function say(t){
+  P.log.push(t);
+  const el=$('#log');
+  if(el){const d=document.createElement('div'); d.textContent=t; el.appendChild(d); el.scrollTop=el.scrollHeight;}
+}
+// Nastaví příznak. Když je to příznak stavu předmětu, základní příznak toho předmětu se zruší (stav ho nahradí).
+// Prozkoumat: poslední další popisek předmětu, jehož podmínky platí (stejně jako u místností).
+function popisMatch(it){
+  return (it.popisy||[]).slice().reverse().find(p=>p.text&&condOK(p.conds))||null;
+}
+// Název předmětu podle aktivního stavu (poslední stav, jehož příznak je nastaven); jinak základní název.
+function itemName(it){
+  const st=(it.stavy||[]).slice().reverse().find(s=>s.flag&&s.name&&P.flags[s.flag]);
+  return st?st.name:it.name;
+}
+function setFlagNamed(f){
+  P.flags[f]=true;
+  S.items.forEach(it=>{
+    if(it.flag && (it.stavy||[]).some(s=>s.flag===f)) delete P.flags[it.flag];
+  });
+}
+function newGame(){
+  P={loc:startId(),iloc:{},flags:{},log:[]};
+  // Základní příznaky předmětů jsou na začátku zapnuté.
+  S.items.forEach(it=>{if(it.flag&&it.flag.trim()) P.flags[it.flag.trim()]=true;});
+  (S.flags||[]).forEach(x=>{const f=String((x&&x.flag)||'').trim(); if(f&&x.start) P.flags[f]=true;});
+  S.items.forEach(it=>P.iloc[it.id]=it.room||'');
+  say('== '+(S.title||'Hra')+' ==');
+  look();
+}
+// Popisek místnosti: vyhraje poslední další popisek, jehož podmínky platí; jinak základní popisek.
+function roomDesc(r){
+  const hit=(r.popisy||[]).slice().reverse().find(p=>p.text&&condOK(p.conds));
+  return hit?hit.text:(r.popis||'');
+}
+function look(){
+  const r=room(P.loc);
+  if(!r){say('Nejsi nikde. Zkontroluj startovní místnost.');return;}
+  if((S.nastaveni||{}).nazvy!==false) say((r.name||r.id).toUpperCase());
+  const pd=roomDesc(r);
+  if(pd) say(pd);
+  say('');
+  const rh=(r.popisy||[]).slice().reverse().find(p=>p.text&&condOK(p.conds));
+  if(rh) (rh.predmety||[]).forEach(g=>{const nm=String((g&&g.item)||'').trim(); const x=nm&&S.items.find(q=>norm(q.name)===norm(nm)||q.id===nm); if(x&&(!g.loc||!P.iloc[x.id])) P.iloc[x.id]=g.loc==='INV'?'INV':(g.loc||'');});
+  const ex=DIRS.filter(([d])=>r.exits[d]).map(([,n])=>n);
+  say('Možné směry: '+(ex.length?ex.join(', '):'nikam.'));
+  const v=S.items.filter(it=>P.iloc[it.id]===P.loc).map(it=>itemName(it)).filter(Boolean);
+  say('Vidíš zde: '+(v.length?v.join(', '):'nic')+'.');
+  say('');
+}
+function findItem(noun,ok){
+  const n=norm(noun); if(!n) return null;
+  // Název: slovo hráče sedí, když je jeden z tvarů prefixem druhého (aut ~ auto ~ automobil), min. 3 písmena.
+  // Hledá se podle základního názvu i podle názvů všech stavů (klíč i zlomený klíč).
+  const nameHit=it=>[it.name,...(it.stavy||[]).map(s=>s.name)].some(nm=>{
+    const x=norm(nm||''); if(!x) return false;
+    if(x===n || (n.length>2 && x.includes(n))) return true;
+    return n.split(' ').some(w=>w.length>=3 && x.length>=3 && (x.startsWith(w)||w.startsWith(x)));
+  });
+  // Synonyma: původní přesné / částečné shody.
+  const synHit=it=>String(it.syn||'').split(',').some(w=>{
+    const x=norm(w); if(!x) return false;
+    return x===n || (n.length>2 && x.includes(n)) || (x.length>2 && n.split(' ').includes(x));
+  });
+  return S.items.find(it=>ok(P.iloc[it.id]) && (nameHit(it)||synHit(it)));
+}
+function move(d){
+  const r=room(P.loc); const to=r&&r.exits[d];
+  if(!to||!room(to)){say('Tudy cesta nevede.');return;}
+  if(!condOK(r.xconds[d])){say(r.xmsg[d]||'Tudy zatím nejde.');return;}
+  P.loc=to; look();
+}
+function inv(){
+  const items=S.items.filter(it=>P.iloc[it.id]==='INV');
+  say(items.length?'Máš u sebe: '+items.map(i=>itemName(i)).join(', ')+'.':'Nemáš nic.');
+}
+const NEED={prozkoumej:'Co mám prozkoumat?',pouzij:'Co mám použít?',vezmi:'Co mám vzít?',poloz:'Co mám položit?',otevri:'Co mám otevřít?',zavri:'Co mám zavřít?',dej:'Co chceš dát?'};
+function act(id,noun,target){
+  const v=VERB(id);
+  if(!v.item){
+    if(id==='inventar') return inv();
+    if(id==='situace') return look();
+    if(id==='cekej') return look();
+    return;
+  }
+  if(!noun){say(NEED[id]);return;}
+  const it=findItem(noun,SCOPE[id]||(()=>false));
+  if(!it){say(id==='vezmi'?'Tady takovou věc nevidím.':'Takovou věc tady nemáš.');return;}
+  let t2=null;
+  if(target!==undefined){ t2=findItem(target,SCOPE.pouzij); if(!t2){say('Na to nemáš co použít.');return;} }
+  const m=id==='prozkoumej'?popisMatch(it):matchRule(id,it.id,id==='pouzij'?(t2?t2.id:''):undefined);
+  if(id==='vezmi'&&it.tp==='stat'){say('Tohle se nedá vzít.');return;}
+  if(id==='vezmi'){const lim=parseInt((S.nastaveni||{}).maxInv,10)||0; if(lim>0&&S.items.filter(x=>P.iloc[x.id]==='INV').length>=lim){say('Tolik věcí nepobereš.');return;} P.iloc[it.id]='INV';}
+  if(id==='poloz') P.iloc[it.id]=P.loc;
+  // Vzniklé podmínky: každý zapsaný příznak se po provedení nastaví (starý zápis setFlag, oddělený čárkou, také funguje).
+  if(m){
+    const fl=[...(m.vznik||[]), ...String(m.setFlag||'').split(',')];
+    fl.map(f=>String(f).trim()).filter(Boolean).forEach(setFlagNamed);
+    (m.predmety||[]).forEach(g=>{const nm=String((g&&g.item)||'').trim(); const x=nm&&S.items.find(q=>norm(q.name)===norm(nm)||q.id===nm); if(x&&(!g.loc||!P.iloc[x.id])) P.iloc[x.id]=g.loc==='INV'?'INV':(g.loc||''); /* objeví se jen předmět, který je nikde; zmizet může odkudkoli */});
+  }
+  const dflt={prozkoumej:'Nic zvláštního.',pouzij:'Nic se nestalo.',otevri:'Nejde to otevřít.',zavri:'Nejde to zavřít.',dej:'Nemáš komu to dát.',vezmi:'Vzal jsi: '+itemName(it)+'.',poloz:'Položil jsi: '+itemName(it)+'.'};
+  // Prozkoumat: pravidlo má přednost; jinak první stav, jehož příznak je nastaven; jinak popisek předmětu.
+  const st=id==='prozkoumej'?(it.stavy||[]).slice().reverse().find(s=>s.flag&&P.flags[s.flag]):null;
+  const fromState=st&&st.popis?st.popis:(id==='prozkoumej'?it.popis:'');
+  say((m&&m.text)||fromState||dflt[id]);
+}
+function turn(raw){
+  const words=norm(raw).split(' ').filter(Boolean);
+  if(!words.length) return;
+  if(['jdi','jdu'].includes(words[0])) words.shift();
+  const verb=words.shift()||'';
+  const noun=words.filter(w=>!STOP.includes(w)).join(' ');
+  if(DM[verb]){move(DM[verb]);return;}
+  // Nejdřív přesná shoda; pak zkratka: napsané slovo (aspoň 3 písmena) je začátkem některého slovesa (inv → inventar).
+  const id=Object.keys(WORDS).find(k=>WORDS[k].includes(verb))
+    || (verb.length>=3?Object.keys(WORDS).find(k=>WORDS[k].some(a=>a.startsWith(verb))):undefined);
+  if(!id){say('Tomu nerozumím.');return;}
+  if(id==='help'){say('Příkazy: sever/jih/vychod/zapad/nahoru/dolu (nebo jdi …), situace, prozkoumej X, seber X, poloz X, použij X (na Y), otevři X, zavři X, dej X, inventář, čekej.');return;}
+  if(id==='pouzij'&&words.includes('na')){const c=words.indexOf('na'); act(id,words.slice(0,c).join(' '),words.slice(c+1).join(' ')); return;}
+  act(id,noun);
+}
+
+/* ---------- SOUBORY ---------- */
+function saveFile(){
+  const name=(S.title||'textovka').replace(/[^\w\- ]/g,'').trim()||'textovka';
+  const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  msg='Uloženo do souboru '+name+'.json.'; render();
+}
+function loadFile(f){
+  f.text().then(x=>{
+    const o=JSON.parse(x);
+    if(!Array.isArray(o.rooms)||!Array.isArray(o.items)) throw new Error('neznámý formát');
+    S=Object.assign({title:'',start:'',rooms:[],items:[],rules:[]},o);
+    migrate(); save(); P={loc:'',iloc:{},flags:{},log:[]}; msg='Projekt načten ze souboru.'; render();
+  }).catch(err=>{msg='Chyba načtení: '+err.message; render();});
+}
+
+// JSON jako text: vypsat aktuální projekt, nebo načíst projekt vložený do okna.
+function jsonShow(){
+  document.getElementById('jsonTxt').value=JSON.stringify(S,null,1);
+  msg='Aktuální JSON je v okně, můžeš ho zkopírovat.'; render();
+}
+function jsonLoadText(){
+  try{
+    const o=JSON.parse(document.getElementById('jsonTxt').value);
+    if(!Array.isArray(o.rooms)||!Array.isArray(o.items)) throw new Error('neznámý formát');
+    S=Object.assign({title:'',start:'',rooms:[],items:[],rules:[]},o);
+    migrate(); save(); P={loc:'',iloc:{},flags:{},log:[]}; msg='Projekt načten z textu.'; render();
+  }catch(err){msg='Chyba načtení: '+err.message; render();}
+}
+
+/* ---------- KOPÍROVÁNÍ ---------- */
+function copy(id){
+  const v=document.getElementById(id).value;
+  const bad=()=>{msg='Kopírování se nepovedlo – označ text a zkopíruj ručně.';render();};
+  try{navigator.clipboard.writeText(v).then(()=>{msg='Zkopírováno.';render();},bad);}catch(e){bad();}
+}
+
+/* ---------- RENDER & UDÁLOSTI ---------- */
+const uvodHtml=()=>{
+  const u=S.uvod;
+  const c=(p,val,ph)=>`<input data-p="${pa(p)}" value="${esc(val||'')}" placeholder="${ph}" style="width:100%;text-align:center">`;
+  const l=(p,val,ph)=>`<input data-p="${pa(p)}" value="${esc(val||'')}" placeholder="${ph}" style="width:100%">`;
+  return `<label>Scroller nahoře (max 70 znaků; za text se automaticky připíše podpis)<input data-p="${pa(['uvod','scroll'])}" value="${esc(u.scroll||'')}" maxlength="70" placeholder="text, který poběží na prvním řádku" style="width:100%"></label>`+
+    `<div class="uvodlbl">Název (3 řádky, na střed)</div>`+[0,1,2].map(k=>c(['uvod','nazev',k],u.nazev[k],'řádek názvu '+(k+1))).join('')+
+    `<div class="uvodlbl">Autoři a datum (6 řádků, na střed)</div>`+[0,1,2,3,4,5].map(k=>c(['uvod','autor',k],u.autor[k],'řádek '+(k+1))).join('')+
+    `<div class="uvodlbl">Volné řádky (7 řádků, na střed, max 40 znaků na řádek)</div>`+[0,1,2,3,4,5,6].map(k=>`<input data-p="${pa(['uvod','volne',k])}" value="${esc((u.volne||[])[k]||'')}" maxlength="40" placeholder="řádek ${k+1}" style="width:100%;text-align:center">`).join('');
+};
+function render(){
+  $('#title').value=S.title||'';
+  S.uvod=S.uvod||{scroll:'',nazev:['','',''],autor:['','','',''],datum:''};
+  S.uvod.nazev=S.uvod.nazev||['','','']; S.uvod.autor=S.uvod.autor||['','','','','',''];
+  S.uvod.volne=S.uvod.volne||['','','','','','',''];
+  $('#uvodForm').innerHTML=uvodHtml();
+  S.nastaveni=S.nastaveni||{barvaText:'#ffffff',barvaPozadi:'#000000',sada:''};
+  const N=S.nastaveni, selOpt=(p,vals,cur,lbl)=>`<select data-p="${pa(['nastaveni',p])}" style="width:100%">`+vals.map(v=>`<option value="${v}"${+cur===v?' selected':''}>${lbl(v)}</option>`).join('')+`</select>`;
+  const odst=v=>'odstín '+v, jas=v=>'jas '+v;
+  const H16=[...Array(16).keys()], J8=[0,2,4,6,8,10,12,14];
+  $('#setForm').innerHTML=`<label class="chk" style="display:flex;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" style="width:18px;height:18px;margin:0" data-p="${pa(['nastaveni','nazvy'])}"${N.nazvy!==false?' checked':''}><span>Zobrazovat názvy místností</span></label>`+
+    `<label>Maximální počet předmětů v inventáři (0 = bez omezení)<input type="number" min="0" max="255" data-p="${pa(['nastaveni','maxInv'])}" value="${esc(String(N.maxInv??0))}" style="width:100px"></label>`+
+    `<div class="uvodlbl">Znaková sada (soubor 1024 B, zatím se do XEX nezapisuje)</div><input type="file" id="sadaIn" accept=".fnt,.bin,.dat,.chr">`+
+    `<div class="uvodlbl">${S.nastaveni.sada?'Znaková sada je vložená.':'Znaková sada není vložená.'}</div>`;
+  $('#sadaIn').onchange=e=>{const f=e.target.files[0]; if(!f) return; f.arrayBuffer().then(buf=>{
+    if(buf.byteLength!==1024){msg='Znaková sada musí mít přesně 1024 B.'; render(); return;}
+    let bin=''; const u8=new Uint8Array(buf); for(let i=0;i<u8.length;i++) bin+=String.fromCharCode(u8[i]);
+    S.nastaveni.sada=btoa(bin); msg='Znaková sada vložena.'; render();});};
+  // Za záložkou Podmínky se zalomí řádek: první řádek jsou místnosti, předměty a podmínky, další řádek ostatní.
+  // Zalomení: za Podmínkami a před Exportem. Tlačítka Uložit a Načíst jdou na konec posledního řádku.
+  const brk='<span style="flex-basis:100%;height:0"></span>';
+  window.FILE_BTNS=window.FILE_BTNS||[$('#saveBtn'),$('#loadBtn')];
+  $('#nav').innerHTML=TABS.map(([k,n])=>(k==='export'?brk+'<button data-imp="1">Import</button><button data-xex="800">XEX</button><button data-xex="130">XEX 130XE</button>':'')+`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`+(k==='flags'?brk:'')).join('');
+  window.FILE_BTNS.forEach(b=>$('#nav').appendChild(b));
+  const views={rooms:vRooms,items:vItems,flags:vFlags,play:vPlay,export:vExport};
+  const f=views[tab]||(()=>vVerb(VERB(tab)));
+  $('#view').innerHTML=f();
+}
+function renameRoom(i,raw){
+  const r=S.rooms[i], old=r.id, nv=raw.trim().replace(/\s+/g,'_');
+  if(!nv) return;
+  S.rooms.forEach(x=>DIRS.forEach(([d])=>{if(x.exits[d]===old)x.exits[d]=nv;}));
+  S.items.forEach(it=>{if(it.room===old)it.room=nv;});
+  S.rules.forEach(u=>{if(u.where==='r:'+old) u.where='r:'+nv;});
+  if(S.start===old)S.start=nv;
+  if(openRooms.has(old)){openRooms.delete(old); openRooms.add(nv);}
+  r.id=nv;
+}
+function handle(e){
+  const t=e.target, ds=t.dataset;
+  if(ds.p!==undefined){
+    const p=JSON.parse(ds.p);
+    if(p.length===3 && p[0]==='rooms' && p[2]==='id') renameRoom(p[1], t.value);
+    else setAt(p, t.type==='checkbox'?t.checked:t.value);
+    save();
+    // Po potvrzení příznaku se seznamy výběru podmínek překreslí, aby se nový příznak objevil.
+    if(e.type==='change' && /(flag|setFlag)$/.test(String(p[p.length-1]))) render();
+    return;
+  }
+}
+['input','change'].forEach(ev=>document.addEventListener(ev,handle));
+
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-xex]')){downloadXex(e.target.closest('[data-xex]').dataset.xex); return;}
+  if(e.target.closest('[data-imp]')){const jb=$('#jsonBox'); jb.open=!jb.open; return;}
+  if(e.target.closest('#saveBtn')){saveFile(); return;}
+  if(e.target.closest('#loadBtn')){$('#fileIn').click(); return;}
+  if(e.target.closest('#jsonShowBtn')){jsonShow(); return;}
+  if(e.target.closest('#jsonCopyBtn')){copy('jsonTxt'); return;}
+  if(e.target.closest('#jsonLoadBtn')){jsonLoadText(); return;}
+  const t=e.target.closest('[data-a],[data-tab],[data-verb]'); if(!t) return;
+  const ds=t.dataset;
+  if(/^(del|delItem|delRoom|newGame)$/.test(ds.a)){
+    const key=ds.a+'|'+(ds.p||ds.i||'');
+    if(pendingDel!==key){ pendingDel=key; render(); return; }
+    pendingDel=null;
+  } else if(pendingDel) { pendingDel=null; render(); }
+  if(ds.verb){
+    const v=VERB(ds.verb);
+    if(v&&!v.item){say('> '+v.name); turn(ds.verb);}
+    else{const i=$('#cmd'); if(i){i.value=ds.verb+' '; i.focus();}}
+    return;
+  }
+  if(ds.tab){
+    tab=ds.tab;
+    if(tab==='play'&&!P.log.length&&S.rooms.length) newGame();
+    render(); return;
+  }
+  if(ds.a==='add'){ const p=JSON.parse(ds.p); const arr=getAt(p); if(Array.isArray(arr)) arr.push(JSON.parse(ds.new)); else setAt(p,[JSON.parse(ds.new)]); }
+  else if(ds.a==='del'){ const p=JSON.parse(ds.p); getAt(p.slice(0,-1)).splice(p[p.length-1],1); }
+  else if(ds.a==='addRoom'){
+    let n=1; while(room(String(n).padStart(2,'0'))) n++;
+    S.rooms.push({id:String(n).padStart(2,'0'),name:'',skupina:'',exits:NONE(),xconds:NOLIST(),xmsg:NONE()});
+  }
+  else if(ds.a==='delRoom'){
+    const i=+ds.i, id=S.rooms[i].id;
+    S.rooms.splice(i,1);
+    S.rooms.forEach(x=>DIRS.forEach(([d])=>{if(x.exits[d]===id)x.exits[d]='';}));
+    S.items.forEach(it=>{if(it.room===id)it.room='';});
+    S.rules.forEach(u=>{if(u.where==='r:'+id) u.where='';});
+    if(S.start===id) S.start='';
+    openRooms.delete(id);
+  }
+  else if(ds.a==='addItem'){const tp=ds.tp||'nos'; S.items.push({id:uid('predmet'),name:tp==='stat'?'novy staticky':'novy predmet',tp,room:tp==='stat'?(S.start||''):'',syn:''});}
+  else if(ds.a==='delItem'){
+    const id=S.items[+ds.i].id;
+    S.items.splice(+ds.i,1);
+    S.rules=S.rules.filter(r=>r.item!==id&&r.item2!==id);
+  }
+  else if(ds.a==='newGame') newGame();
+  else if(ds.a==='copy') copy(ds.target);
+  else return;
+  save(); render();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='fileIn' && e.target.files[0]) loadFile(e.target.files[0]);
+});
+document.addEventListener('toggle',e=>{
+  const d=e.target; if(!d.matches) return;
+  if(d.matches('details[data-rid]')) d.open?openRooms.add(d.dataset.rid):openRooms.delete(d.dataset.rid);
+  else if(d.matches('details[data-iid]')) d.open?openItems.add(d.dataset.iid):openItems.delete(d.dataset.iid);
+  else if(d.matches('details[data-rk]')){const k=+d.dataset.rk; d.open?openRules.add(k):openRules.delete(k);}
+  else if(d.matches('details[data-rdir]')){const k=d.dataset.rdir; d.open?openDirs.add(k):openDirs.delete(k);}
+  else if(d.matches('details[data-vgrp]')){const k=d.dataset.vgrp; d.open?openGroups.add(k):openGroups.delete(k);}
+  else if(d.matches('details[data-fk]')){const k=d.dataset.fk; d.open?openFlags.add(k):openFlags.delete(k);}
+},true);
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='cmdForm') return;
+  e.preventDefault();
+  const i=$('#cmd'), v=i.value; i.value='';
+  if(v.trim()){say('> '+v); turn(v);}
+  i.focus();
+});
+migrate();
+save();
+render();
+</script>
+</body>
+</html>
