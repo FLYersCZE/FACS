@@ -1,5 +1,7 @@
 # FACS – FLYers Adventure Construction Set
 
+![FLYers Adventure Construction Set](logo.png)
+
 Editor a engine pro tvorbu textových her (textovek) pro Atari 800 XE a 130 XE.
 
 Editor běží v prohlížeči, i na mobilu, a hotovou hru exportuje jako spustitelný soubor `.xex`.
@@ -33,6 +35,7 @@ Rozpracovaná hra se ukládá v prohlížeči. Jako zálohu ji můžete uložit 
 | Soubor | Obsah |
 |---|---|
 | `index.html` | editor, včetně přeloženého enginu |
+| `logo.png` | logo projektu |
 | `engine/engine.asm` | zdrojový kód enginu (6502) |
 | `engine/asm6502.py` | jednoduchý assembler, kterým se engine překládá |
 
