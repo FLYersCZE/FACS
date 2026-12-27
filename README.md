@@ -23,12 +23,13 @@ Obě verze v jednom souboru jsou na [flyerscze.github.io/FACS/FACS.html](https:/
 5. [Předměty](#předměty)
 6. [Podmínky (příznaky)](#podmínky-příznaky)
 7. [Akce u příkazů a přesuny předmětů](#akce-u-příkazů-a-přesuny-předmětů)
-8. [Seznam příkazů a vlastní slova](#seznam-příkazů-a-vlastní-slova)
-9. [Vyzkoušení a export do XEX](#vyzkoušení-a-export-do-xex)
-10. [Jak hra vypadá na Atari](#jak-hra-vypadá-na-atari)
-11. [Příklad: zamčené dveře](#příklad-zamčené-dveře)
-12. [Tipy](#tipy)
-13. [Soubory v repozitáři](#soubory-v-repozitáři)
+8. [Kódy a hesla](#kódy-a-hesla)
+9. [Seznam příkazů a vlastní slova](#seznam-příkazů-a-vlastní-slova)
+10. [Vyzkoušení a export do XEX](#vyzkoušení-a-export-do-xex)
+11. [Jak hra vypadá na Atari](#jak-hra-vypadá-na-atari)
+12. [Příklad: zamčené dveře](#příklad-zamčené-dveře)
+13. [Tipy](#tipy)
+14. [Soubory v repozitáři](#soubory-v-repozitáři)
 
 ## Popis programu
 
@@ -38,7 +39,7 @@ Pod ním jsou tři modrá zavírací menu: **Nastavení textovky**, **Ukládán�
 
 Pod logem vlevo jsou vlaječky: 🇨🇿 je zvýrazněná, 🇬🇧 přepne na anglickou verzi. Vpravo je modré tlačítko **Návod**, které otevře tenhle návod přímo v editoru, i s obrázky.
 
-Pod čarou jsou záložky, ve kterých hru stavíš: **Místnosti, Předměty, Podmínky**, příkazy **Vzít, Položit, Použít, Otevři, Zavři, Dej**, dál **Seznam příkazů** a nakonec **Hrát**.
+Pod čarou jsou záložky, ve kterých hru stavíš: **Místnosti, Předměty, Podmínky**, příkazy **Vzít, Položit, Použít, Otevři, Zavři, Dej**, pak **Kódy a hesla**, dál **Seznam příkazů** a nakonec **Hrát**.
 
 <img src="docs/img/01_hlavni.png" alt="Horní část editoru" width="380">
 
@@ -90,12 +91,15 @@ Každá místnost má:
 - **Název:** vypíše se ve hře nad popisem (pokud je zapnuté Zobrazovat názvy místností).
 - **Popis místnosti (základní popisek):** text, který hráč uvidí, když do místnosti vejde nebo napíše SITUACE.
 - **+ Další popisek:** jiný text místnosti, který platí jen za určitých podmínek. Když podmínky platí, nahradí základní popis. Platí poslední popisek v seznamu, jehož podmínky jsou splněné. Další popisek může mít i **Přesuny předmětů** (třeba po rozsvícení se v místnosti objeví bedna).
+- **Smrt:** hráč po vstupu do místnosti zemře. Hra vypíše popis místnosti, prázdný řádek, KONEC HRY a STISKNI KLAVESU. Po stisku klávesy začne nová hra od začátku: hráč je ve startovní místnosti, předměty jsou na původních místech a podmínky jsou vynulované.
+- **Výhra:** hráč po vstupu do místnosti vyhraje. Do popisu místnosti napiš gratulaci. Hra ji vypíše, pod ni prázdný řádek, VYHRAL JSI! a STISKNI KLAVESU, a pak začne nová hra. Smrt a Výhra se vylučují: když zaškrtneš jednu, druhá se odškrtne.
 
 **Směry** jsou sever, jih, východ, západ, nahoru a dolů. U každého směru nastavíš:
 
 - **Cíl:** místnost, kam směr vede.
 - **Podmínky směru:** cesta platí, jen když jsou splněné (třeba odemčené dveře).
 - **Zpráva, když cesta neplatí:** co hra napíše, když podmínky splněné nejsou, třeba „DVERE JSOU ZAMCENE!“.
+- **Smrt (u směru):** když je zaškrtnutá a podmínky směru neplatí, zpráva se vypíše jako smrt: pod ní prázdný řádek, KONEC HRY a STISKNI KLAVESU, a pak začne nová hra. Bez zaškrtnutí hráč jen zůstane stát. Hodí se třeba na „VE TME JSI SPADL DO JAMY.“, když hráč nemá lampu.
 
 <img src="docs/img/03_mistnost.png" alt="Místnost se směrem na sever s podmínkou" width="380">
 
@@ -156,6 +160,38 @@ Každá akce má:
 
 **Přesuny předmětů** najdeš v akcích a v dalších popiscích předmětů i místností. Předmět vybereš ze seznamu nebo napíšeš jeho název. Do inventáře nebo do místnosti se přesune jen předmět, který je zrovna nikde, takže odměna vznikne jen jednou. Zmizet (nikde) může předmět odkudkoli.
 
+## Kódy a hesla
+
+V záložce **Kódy a hesla** zadáš kód nebo heslo a hra pozná, jestli ho hráč napsal správně. Kód se zadává příkazem `ZADEJ KOD 2741` (trezor, zámek, poklop), heslo příkazem `REKNI SEZAM` (stráž, hádanka, kouzelné slovo). Funguje i kratší `ZADEJ 2741`.
+
+Tlačítkem **+ Kód nebo heslo** přidáš novou kartu. V nadpisu karty je název a správná odpověď.
+
+| Pole | Význam |
+| --- | --- |
+| Název | Jen pro tebe, třeba „Kód poklopu“. Ve hře se nevypisuje. |
+| Typ | Kód (ZADEJ KOD), nebo Heslo (REKNI). ZADEJ KOD kontroluje jen kódy, REKNI jen hesla. |
+| Správná odpověď | Číslice i písmena, u hesla i víc slov. |
+| Kde platí | Místnost, ve které kód platí, nebo kdekoli. |
+| Podmínky | Stejné jako u akcí. Dokud neplatí, správná odpověď se bere jako špatná, ale nikdy nezabíjí. |
+| Text, když je to správně | Co hra vypíše. Prázdné pole = SPRAVNE. |
+| Text, když je to špatně | Prázdné pole = SPATNY KOD., u hesla TO NENI SPRAVNE HESLO. |
+| Smrt při špatné odpovědi | Špatná odpověď hráče zabije: text, prázdný řádek, KONEC HRY a nová hra. |
+| Vzniklé podmínky | Příznaky, které správná odpověď nastaví (stejné jako u akcí). |
+| Přesuny předmětů | Předměty, které správná odpověď přesune (stejné jako u akcí). |
+
+<img src="docs/img/10_kody.png" alt="Záložka Kódy a hesla s rozbalenou kartou Kód poklopu" width="380">
+
+Jak se kódy chovají ve hře:
+
+- Háčky, čárky, velikost písmen a mezery navíc nevadí. Odpověď ale musí být celá, tady se nezkracuje na 3 písmena.
+- Vyřešený kód už znovu nereaguje a nezabíjí, hra odpoví TO UZ MAS ZA SEBOU. Po nové hře je zase nevyřešený.
+- Víc kódů v jedné místnosti: zkontrolují se všechny nevyřešené daného typu. Když nesedí žádný, platí špatný text a smrt z toho, který je v seznamu nejníž.
+- Když v místnosti žádný kód není, hra odpoví TADY NENI KAM ZADAT KOD., u hesla NIKDO TI NEODPOVEDEL.
+- Příkaz bez odpovědi: JAKY KOD?, u hesla CO MAM RICT?
+- Celý příkaz se musí vejít do řádku (25 znaků). Když je odpověď moc dlouhá, editor tě na kartě červeně upozorní.
+
+Příznaky z kódů a hesel uvidíš i v záložce **Podmínky**.
+
 ## Seznam příkazů a vlastní slova
 
 Záložka **Seznam příkazů** ukazuje všechny příkazy, kterým hra rozumí. Každý je zavírací menu: v nadpisu je hlavní tvar, v závorce vestavěné zkratky a počet slov, která jsi doplnil.
@@ -170,6 +206,8 @@ Záložka **Seznam příkazů** ukazuje všechny příkazy, kterým hra rozumí.
 | OTEVRI, ZAVRI | OTEVRIT, ZAVRIT |
 | DEJ | DAT |
 | POMOC | HELP |
+| ZADEJ KOD | ZADEJ |
+| REKNI | |
 
 Po rozkliknutí máš pět políček „další výraz“. Do každého napiš jedno slovo bez háčků, třeba u DEJ `PODEJ` a `VENUJ`, u SITUACE `CEKEJ`. Takové slovo dělá přesně totéž co hlavní příkaz.
 

@@ -276,8 +276,11 @@ DSP6:   CMP #12
         BNE DSP7
         JMP HELP
 DSP7:   CMP #13
-        BNE DSP8
+        BNE DSP7A
         JMP DOPROZ
+DSP7A:  CMP #17
+        BCC DSP8
+        JMP DOCODE
 DSP8:   JMP DODROP
 
 DOLOOK: JMP LOOK
@@ -990,6 +993,9 @@ EC6:    JSR PRSTR
         BEQ ECEND
         LDA #32
         JSR PUTC
+        LDA VERB
+        CMP #17
+        BCS ECRAWN
         JSR FINDIT
         CMP #255
         BEQ ECRAWN
@@ -1015,7 +1021,7 @@ ECN1:   LDA GLI
 ECEND:  LDA #155
         JMP PUTC
 VNAMES: .BYTE "NORTH",0,"SOUTH",0,"EAST",0,"WEST",0,"UP",0,"DOWN",0,"LOOK",0,"INVENTORY",0
-        .BYTE "TAKE",0,"DROP",0,"USE",0,"HELP",0,"EXAMINE",0,"OPEN",0,"CLOSE",0,"GIVE",0
+        .BYTE "TAKE",0,"DROP",0,"USE",0,"HELP",0,"EXAMINE",0,"OPEN",0,"CLOSE",0,"GIVE",0,"ENTER CODE",0,"SAY",0
 
 ; INDRAW: spodní řádek příkazů: "ZADEJ PRIKAZ: " + text + kurzor
 INDRAW: LDX #0
@@ -1161,7 +1167,39 @@ PN2:    STX NOFF
         SEC
         SBC NOFF
         STA NLEN
-        RTS
+        LDA VERB
+        CMP #17
+        BNE PNX
+        LDX NOFF
+        LDY #0
+PK1:    LDA KODW,Y
+        BEQ PK2
+        CPX LEN
+        BCS PNX
+        CMP INBUF,X
+        BNE PNX
+        INX
+        INY
+        JMP PK1
+PK2:    CPX LEN
+        BCS PK4
+        LDA INBUF,X
+        CMP #32
+        BNE PNX
+PK3:    CPX LEN
+        BCS PK4
+        LDA INBUF,X
+        CMP #32
+        BNE PK4
+        INX
+        JMP PK3
+PK4:    STX NOFF
+        LDA LEN
+        SEC
+        SBC NOFF
+        STA NLEN
+PNX:    RTS
+KODW:   .BYTE "CODE",0
 
 ; PRSTR: vypíše řetězec z PTR (ukončený nulou) přes E:
 PRSTR:  LDA PTR
@@ -1245,11 +1283,11 @@ TXCONV: LDA TXMODE
         LDA TXSH
         CMP #$20
         BCC TXPACK
-        CMP #$39
+        CMP #$3D
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$DB
+        CMP #$65
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
@@ -1806,7 +1844,7 @@ NEWLINE: LDA #<M_EOL
 VTAB:   .BYTE "N",0,1,"NORTH",0,1,"S",0,2,"SOUTH",0,2,"E",0,3,"EAST",0,3
         .BYTE "W",0,4,"WEST",0,4,"U",0,5,"UP",0,5,"D",0,6,"DOWN",0,6
         .BYTE "LOOK",0,7,"L",0,7,"I",0,8,"INVENTORY",0,8,"INV",0,8
-        .BYTE "TAKE",0,9,"GET",0,9,"DROP",0,10,"USE",0,11,"HELP",0,12,"EXAMINE",0,13,"X",0,13,"OPEN",0,14,"CLOSE",0,15,"GIVE",0,16,0
+        .BYTE "TAKE",0,9,"GET",0,9,"DROP",0,10,"USE",0,11,"HELP",0,12,"EXAMINE",0,13,"X",0,13,"OPEN",0,14,"CLOSE",0,15,"GIVE",0,16,"ENTER",0,17,"SAY",0,18,0
 
 M_PROMPT: .BYTE "> ",0
 M_EOL:  .BYTE $9B,0
@@ -2467,7 +2505,7 @@ HELP:   LDA #<M_HELP1
         JSR PRSTR
         JMP NEWLINE
 M_HELP1: .BYTE "COMMANDS: NORTH SOUTH EAST WEST UP DOWN",$9B,"LOOK INVENTORY TAKE DROP EXAMINE",0
-M_HELP2: .BYTE "USE (X ON Y) OPEN CLOSE GIVE HELP",0
+M_HELP2: .BYTE "USE (X ON Y) OPEN CLOSE GIVE HELP",$9B,"ENTER CODE X  SAY X",0
 
 ; ROOMTEXT: CHOS = popis místnosti CUR (poslední platný další popisek, jinak základní)
 ROOMTEXT: JSR ROOMREC
@@ -2722,7 +2760,8 @@ PD2N:   CMP #0
 PD3:    JMP PRSTR
 
 ; SNAP/RESTOR: zaloha a obnova stavu hry (priznaky, mista predmetu) pro novou hru po smrti
-SNAP:   LDY #31
+SNAP:   JSR CZERO
+        LDY #31
 SNP1:    LDA (FLGL),Y
         STA $3F00,Y
         DEY
@@ -2740,7 +2779,8 @@ SNP2:    LDA ITI
         INC ITI
         JMP SNP2
 SNP3:    RTS
-RESTOR: LDY #31
+RESTOR: JSR CZERO
+        LDY #31
 RST1:    LDA $3F00,Y
         STA (FLGL),Y
         DEY
@@ -2789,6 +2829,258 @@ DDEAD:  .BYTE 0
 M_WIN:  .BYTE "YOU WIN!",0
 M_DEAD: .BYTE "GAME OVER",0
 M_PRESS: .BYTE "PRESS A KEY",0
+
+; ---- KODY A HESLA: seznam na ($4014): pocet, pak zaznamy po 16 B
+; 0 typ (1 kod, 2 heslo), 1 mistnost (255 kdekoli), 2 smrt pri spatne odpovedi, 3/4 podminky,
+; 5/6 text spravne, 7 priznak, 8/9 text spatne, 10 druhy priznak, 11/12 presuny, 13/14 odpoved (hlavni pamet)
+; vyresene kody: $3F20+i (nuluje CZERO pri startu a nove hre)
+CZERO:  LDX #0
+        LDA #0
+CZ1:    STA $3F20,X
+        INX
+        CPX #224
+        BNE CZ1
+        RTS
+DOCODE: LDA VERB
+        SEC
+        SBC #16
+        STA CTYPE
+        LDA #0
+        STA CLEN
+        STA CSP
+        LDX NOFF
+CN1:    CPX LEN
+        BCS CN4
+        LDA INBUF,X
+        INX
+        CMP #32
+        BNE CN2
+        LDA CLEN
+        BEQ CN1
+        LDA #1
+        STA CSP
+        JMP CN1
+CN2:    PHA
+        LDA CSP
+        BEQ CN3
+        LDA #0
+        STA CSP
+        LDY CLEN
+        LDA #32
+        STA CDBUF,Y
+        INC CLEN
+CN3:    PLA
+        LDY CLEN
+        STA CDBUF,Y
+        INC CLEN
+        JMP CN1
+CN4:    LDA CLEN
+        BNE CN5
+        LDA CTYPE
+        CMP #1
+        BNE CN4H
+        LDA #<M_CODEQ
+        LDX #>M_CODEQ
+        JMP CMSG
+CN4H:   LDA #<M_SAYQ
+        LDX #>M_SAYQ
+        JMP CMSG
+CN5:    LDA #0
+        STA CFOUND
+        STA CSOLV
+        STA CALR
+        STA CNOK
+        STA CI
+        LDA $4014
+        ORA $4015
+        BNE CN6
+        JMP CNEND
+CN6:    LDA $4014
+        STA SPTR
+        LDA $4015
+        STA SPTRH
+        LDY #0
+        LDA (SPTR),Y
+        STA CN
+        LDA SPTR
+        CLC
+        ADC #1
+        STA RPL2
+        LDA SPTRH
+        ADC #0
+        STA RPH2
+CL1:    LDA CI
+        CMP CN
+        BCC CL1A
+        JMP CNEND
+CL1A:   LDY #0
+        LDA (RPL2),Y
+        CMP CTYPE
+        BNE CLNX
+        LDY #1
+        LDA (RPL2),Y
+        CMP #255
+        BEQ CL2
+        CMP CUR
+        BNE CLNX
+CL2:    LDX CI
+        LDA $3F20,X
+        BEQ CL3
+        LDA #1
+        STA CSOLV
+        JSR CMATCH
+        BEQ CLNX
+        LDA #1
+        STA CALR
+        JMP CLNX
+CL3:    LDA #1
+        STA CFOUND
+        LDA RPL2
+        STA CLSTL
+        LDA RPH2
+        STA CLSTH
+        JSR CMATCH
+        BEQ CLNX
+        LDY #3
+        LDA (RPL2),Y
+        STA CDP
+        INY
+        LDA (RPL2),Y
+        STA CDPH
+        JSR CONDOK
+        BEQ CLNC
+        JMP CSUCC
+CLNC:   LDA #1
+        STA CNOK
+CLNX:   LDA RPL2
+        CLC
+        ADC #16
+        STA RPL2
+        BCC CLN2
+        INC RPH2
+CLN2:   INC CI
+        JMP CL1
+CNEND:  LDA CFOUND
+        BNE CB1
+        LDA CSOLV
+        BEQ CNO
+CDONE:  LDA #<M_CDONE
+        LDX #>M_CDONE
+        JMP CMSG
+CNO:    LDA CTYPE
+        CMP #1
+        BNE CNOH
+        LDA #<M_CNONE
+        LDX #>M_CNONE
+        JMP CMSG
+CNOH:   LDA #<M_SNONE
+        LDX #>M_SNONE
+        JMP CMSG
+CB1:    LDA CALR
+        BNE CDONE
+        LDA CLSTL
+        STA RPL2
+        LDA CLSTH
+        STA RPH2
+        LDY #8
+        LDA (RPL2),Y
+        STA PTR
+        INY
+        LDA (RPL2),Y
+        STA PTRH
+        ORA PTR
+        BNE CB3
+        LDA CTYPE
+        CMP #1
+        BNE CB2H
+        LDA #<M_CBAD
+        STA PTR
+        LDA #>M_CBAD
+        STA PTRH
+        JMP CB3
+CB2H:   LDA #<M_SBAD
+        STA PTR
+        LDA #>M_SBAD
+        STA PTRH
+CB3:    JSR PRSTR
+        LDA CNOK
+        BNE CB4
+        LDY #2
+        LDA (RPL2),Y
+        BEQ CB4
+        JSR NEWLINE
+        JSR NEWLINE
+        JMP DEATH
+CB4:    JMP NEWLINE
+CSUCC:  LDX CI
+        LDA #1
+        STA $3F20,X
+        LDY #7
+        LDA (RPL2),Y
+        CMP #255
+        BEQ CS1
+        JSR SETFLG
+        JSR SETFLG2
+CS1:    JSR RMOVE
+        LDY #5
+        LDA (RPL2),Y
+        STA PTR
+        INY
+        LDA (RPL2),Y
+        STA PTRH
+        ORA PTR
+        BNE CS2
+        LDA #<M_COK
+        STA PTR
+        LDA #>M_COK
+        STA PTRH
+CS2:    JSR PRSTR
+        JMP NEWLINE
+CMSG:   STA PTR
+        STX PTRH
+        JSR PRSTR
+        JMP NEWLINE
+; CMATCH: A=1, kdyz upravena odpoved hrace (CDBUF, CLEN) je stejna jako odpoved zaznamu (RPL2)+13
+CMATCH: LDY #13
+        LDA (RPL2),Y
+        STA SPTR
+        INY
+        LDA (RPL2),Y
+        STA SPTRH
+        LDY #0
+CM1:    CPY CLEN
+        BEQ CM2
+        LDA (SPTR),Y
+        CMP CDBUF,Y
+        BNE CMNO
+        INY
+        JMP CM1
+CM2:    LDA (SPTR),Y
+        BNE CMNO
+        LDA #1
+        RTS
+CMNO:   LDA #0
+        RTS
+CTYPE:  .BYTE 0
+CLEN:   .BYTE 0
+CSP:    .BYTE 0
+CFOUND: .BYTE 0
+CSOLV:  .BYTE 0
+CALR:   .BYTE 0
+CNOK:   .BYTE 0
+CI:     .BYTE 0
+CN:     .BYTE 0
+CLSTL:  .BYTE 0
+CLSTH:  .BYTE 0
+CDBUF:   .BYTE 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+M_CODEQ: .BYTE "WHAT CODE?",0
+M_SAYQ: .BYTE "WHAT SHALL I SAY?",0
+M_CBAD: .BYTE "WRONG CODE.",0
+M_SBAD: .BYTE "THAT IS NOT THE RIGHT PASSWORD.",0
+M_CDONE: .BYTE "YOU HAVE ALREADY DONE THAT.",0
+M_CNONE: .BYTE "THERE IS NOWHERE TO ENTER A CODE HERE.",0
+M_SNONE: .BYTE "NOBODY ANSWERED YOU.",0
+M_COK:  .BYTE "CORRECT.",0
 
 DIRSTR: .BYTE "NORTH",0,"SOUTH",0,"EAST",0,"WEST",0,"UP",0,"DOWN",0
 M_EXITS: .BYTE "EXITS: ",0

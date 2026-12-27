@@ -21,12 +21,13 @@ Czech version: [flyerscze.github.io/FACS](https://flyerscze.github.io/FACS/)
 5. [Items](#items)
 6. [Conditions (flags)](#conditions-flags)
 7. [Command actions and item moves](#command-actions-and-item-moves)
-8. [Command list and your own words](#command-list-and-your-own-words)
-9. [Testing and XEX export](#testing-and-xex-export)
-10. [How the game looks on the Atari](#how-the-game-looks-on-the-atari)
-11. [Example: the locked door](#example-the-locked-door)
-12. [Tips](#tips)
-13. [Files in the repository](#files-in-the-repository)
+8. [Codes and passwords](#codes-and-passwords)
+9. [Command list and your own words](#command-list-and-your-own-words)
+10. [Testing and XEX export](#testing-and-xex-export)
+11. [How the game looks on the Atari](#how-the-game-looks-on-the-atari)
+12. [Example: the locked door](#example-the-locked-door)
+13. [Tips](#tips)
+14. [Files in the repository](#files-in-the-repository)
 
 ## The program
 
@@ -34,7 +35,7 @@ At the top is the **Adventure title**. Saved and exported files are named after 
 
 Below it are three blue drop-down menus: **Adventure settings**, **Saving and game management** and **Title screen**.
 
-Under the line are the tabs where you build the game: **Rooms, Items, Conditions**, the commands **Take, Drop, Use, Open, Close, Give**, then **Command list** and finally **Play**.
+Under the line are the tabs where you build the game: **Rooms, Items, Conditions**, the commands **Take, Drop, Use, Open, Close, Give**, then **Codes and passwords**, **Command list** and finally **Play**.
 
 <img src="../docs/img/en/01_main.png" alt="Top of the editor" width="380">
 
@@ -86,12 +87,15 @@ Every room has:
 - **Name:** printed in the game above the description (if Show room names is on).
 - **Room description (basic description):** the text the player sees on entering the room or typing LOOK.
 - **+ Another description:** a different room text that applies only under certain conditions. When its conditions are met, it replaces the basic description. The last description in the list whose conditions are met wins. Another description can also have **Item moves** (e.g. a crate appears once the light is on).
+- **Death:** the player dies on entering the room. The game prints the room description, an empty line, GAME OVER and PRESS A KEY. After a key press a new game starts from the beginning: the player is in the start room, items are back in place and conditions are reset.
+- **Win:** the player wins on entering the room. Write a congratulation into the room description. The game prints it, then an empty line, YOU WIN! and PRESS A KEY, and a new game starts. Death and Win exclude each other: ticking one unticks the other.
 
 The **Exits** are north, south, east, west, up and down. For each exit you set:
 
 - **Target:** the room the exit leads to.
 - **Exit conditions:** the way is open only when they are met (e.g. an unlocked door).
 - **Message when the way is closed:** what the game prints when the conditions are not met, e.g. "THE DOOR IS LOCKED!".
+- **Death (on an exit):** when ticked and the exit conditions are not met, the message is shown as a death: an empty line, GAME OVER and PRESS A KEY, then a new game starts. Without it the player just stays where he is. Handy for "YOU FELL INTO A PIT IN THE DARK." when the player has no lamp.
 
 <img src="../docs/img/en/03_room.png" alt="Room with a north exit and a condition" width="380">
 
@@ -152,6 +156,38 @@ Every action has:
 
 **Item moves** are in actions and in the extra descriptions of items and rooms. Pick the item from the list or type its name. Only an item that is currently nowhere is moved into the inventory or a room, so a reward appears only once. An item can disappear (nowhere) from anywhere.
 
+## Codes and passwords
+
+In the **Codes and passwords** tab you set a code or a password and the game checks whether the player typed it right. A code is entered with `ENTER CODE 2741` (a safe, a lock, a hatch), a password with `SAY SESAME` (a guard, a riddle, a magic word). The shorter `ENTER 2741` works too.
+
+**+ Code or password** adds a new card. Its heading shows the name and the correct answer.
+
+| Field | Meaning |
+| --- | --- |
+| Name | Only for you, e.g. "Hatch code". It is not shown in the game. |
+| Type | Code (ENTER CODE) or Password (SAY). ENTER CODE checks codes only, SAY checks passwords only. |
+| Correct answer | Digits and letters, a password can have several words. |
+| Where it works | The room where the code works, or anywhere. |
+| Conditions | Same as in actions. Until they are met, the correct answer counts as wrong, but it never kills. |
+| Text when it is right | What the game prints. Empty = CORRECT. |
+| Text when it is wrong | Empty = WRONG CODE., for a password THAT IS NOT THE RIGHT PASSWORD. |
+| Death on a wrong answer | A wrong answer kills the player: the text, an empty line, GAME OVER and a new game. |
+| Resulting conditions | Flags the correct answer sets (same as in actions). |
+| Item moves | Items the correct answer moves (same as in actions). |
+
+<img src="../docs/img/en/10_codes.png" alt="Codes and passwords tab with the Hatch code card open" width="380">
+
+How codes behave in the game:
+
+- Case and extra spaces do not matter. The answer must be complete, it is not shortened to 3 letters.
+- A solved code does not react again and does not kill: the game answers YOU HAVE ALREADY DONE THAT. After a new game it is unsolved again.
+- Several codes in one room: all unsolved ones of that type are checked. When none fits, the wrong text and death of the one lowest in the list apply.
+- When there is no code in the room, the game answers THERE IS NOWHERE TO ENTER A CODE HERE., for a password NOBODY ANSWERED YOU.
+- A command without an answer: WHAT CODE?, for a password WHAT SHALL I SAY?
+- The whole command must fit on the line (24 characters). When the answer is too long, the editor warns you in red on the card.
+
+Flags from codes and passwords also show in the **Conditions** tab.
+
 ## Command list and your own words
 
 The **Command list** tab shows every command the game understands. Each one is a drop-down: the heading shows the main form, the built-in short forms in brackets and the number of words you added.
@@ -165,6 +201,8 @@ The **Command list** tab shows every command the game understands. Each one is a
 | DROP, USE, OPEN, CLOSE, GIVE | |
 | EXAMINE | X |
 | HELP | |
+| ENTER CODE | ENTER |
+| SAY | |
 
 When you open a command, you get five "another word" fields. Type one word in each, e.g. `HAND` and `OFFER` for GIVE, or `WAIT` for LOOK. Such a word does exactly the same as the main command.
 
