@@ -24,7 +24,7 @@ OPS = {
  'JMP': {'abs':0x4C},
  'RTS': {'imp':0x60},
  'INX': {'imp':0xE8}, 'INY': {'imp':0xC8}, 'DEX': {'imp':0xCA}, 'DEY': {'imp':0x88},
- 'TAX': {'imp':0xAA}, 'TAY': {'imp':0xA8}, 'TXA': {'imp':0x8A}, 'TYA': {'imp':0x98},
+ 'TAX': {'imp':0xAA}, 'TAY': {'imp':0xA8}, 'TXA': {'imp':0x8A}, 'TXS': {'imp':0x9A}, 'TSX': {'imp':0xBA}, 'TYA': {'imp':0x98},
  'PHA': {'imp':0x48}, 'PLA': {'imp':0x68}, 'CLC': {'imp':0x18}, 'SEC': {'imp':0x38},
  'NOP': {'imp':0xEA},
 }

@@ -218,7 +218,8 @@ BF1:    LDA ITI
         JSR SETFLG
 BFN:    INC ITI
         JMP BF1
-BFEND:  LDA $400E
+BFEND:  JSR SNAP
+        LDA $400E
         ORA $400F
         BEQ NOTIT
         LDA $400E
@@ -478,7 +479,12 @@ LKNONM: JSR ROOMTEXT
         JSR PRSTR
         JSR NEWLINE
         JSR NEWLINE
-        LDA CHML
+        JSR ROOMREC
+        LDY #13
+        LDA (RP),Y
+        BEQ LKALIV
+        JMP DEATH
+LKALIV: LDA CHML
         STA CP2L
         LDA CHMH
         STA CP2H
@@ -1231,7 +1237,7 @@ TXCONV: LDA TXMODE
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$1A
+        CMP #$CE
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
@@ -2702,6 +2708,67 @@ PD2N:   CMP #0
         BNE PD2
         JMP PD1
 PD3:    JMP PRSTR
+
+; SNAP/RESTOR: zaloha a obnova stavu hry (priznaky, mista predmetu) pro novou hru po smrti
+SNAP:   LDY #31
+SNP1:    LDA (FLGL),Y
+        STA $3F00,Y
+        DEY
+        BPL SNP1
+        LDA #0
+        STA ITI
+SNP2:    LDA ITI
+        CMP NITEMS
+        BCS SNP3
+        JSR ITREC
+        LDY #0
+        LDA (IR),Y
+        LDX ITI
+        STA $3E00,X
+        INC ITI
+        JMP SNP2
+SNP3:    RTS
+RESTOR: LDY #31
+RST1:    LDA $3F00,Y
+        STA (FLGL),Y
+        DEY
+        BPL RST1
+        LDA #0
+        STA ITI
+RST2:    LDA ITI
+        CMP NITEMS
+        BCS RST3
+        JSR ITREC
+        LDX ITI
+        LDA $3E00,X
+        LDY #0
+        STA (IR),Y
+        INC ITI
+        JMP RST2
+RST3:    LDA STARTR
+        STA CUR
+        RTS
+; DEATH: mistnost smrti - KONEC HRY, ceka na klavesu, nova hra od zacatku
+DEATH:  LDA #<M_DEAD
+        STA PTR
+        LDA #>M_DEAD
+        STA PTRH
+        JSR PRSTR
+        JSR NEWLINE
+        LDA #<M_PRESS
+        STA PTR
+        LDA #>M_PRESS
+        STA PTRH
+        JSR PRSTR
+        JSR KGET
+        LDX #$FF
+        TXS
+        JSR RESTOR
+        JSR CLRSCR
+        JSR LOOK
+        JMP MAIN
+M_DEAD: .BYTE "KONEC HRY",0
+M_PRESS: .BYTE "STISKNI KLAVESU",0
 
 DIRSTR: .BYTE "SEVER",0,"JIH",0,"VYCHOD",0,"ZAPAD",0,"NAHORU",0,"DOLU",0
 M_EXITS: .BYTE "MOZNE SMERY: ",0
