@@ -112,6 +112,7 @@ class Asm:
         out = {}
         for final in (False, True):
             pc = 0; out = {}; base = None; buf = bytearray()
+            segstarts = []
             for no, label, mn, arg, extra in rows:
                 if mn == '=':
                     self.syms[arg] = self.ev(extra, final) if final else self.syms.get(arg, self.ev(extra, False))
@@ -120,7 +121,9 @@ class Asm:
                 if mn is None: continue
                 if mn == '.ORG' or mn == 'ORG' or mn == '*=':
                     pc = self.ev(arg, final); base = pc if base is None else base
-                    if final: self.org = base
+                    if final:
+                        self.org = base
+                        segstarts.append((pc, len(buf)))
                     continue
                 if base is None: base = pc
                 if mn == '.BYTE':
@@ -148,7 +151,13 @@ class Asm:
                     else: buf += bytes([v & 0xFF, (v >> 8) & 0xFF])
                 pc += self.size(mode)
             # druhý průchod používá hodnoty z prvního
-        return self.org, bytes(buf)
+        # segmenty podle .ORG: self.segments = [(adresa, bajty), ...]; vrací se první segment (kód od $2000)
+        self.segments = []
+        for k, (addr, off) in enumerate(segstarts):
+            end = segstarts[k+1][1] if k+1 < len(segstarts) else len(buf)
+            if end > off: self.segments.append((addr, bytes(buf[off:end])))
+        if not self.segments: self.segments = [(self.org, bytes(buf))]
+        return self.segments[0][0], self.segments[0][1]
 
     def bytes_of(self, arg, final):
         res = []

@@ -19,15 +19,17 @@ Czech version: [flyerscze.github.io/FACS](https://flyerscze.github.io/FACS/)
 3. [Adventure settings and title screen](#adventure-settings-and-title-screen)
 4. [Rooms and exits](#rooms-and-exits)
 5. [Items](#items)
-6. [Conditions (flags)](#conditions-flags)
-7. [Command actions and item moves](#command-actions-and-item-moves)
-8. [Codes and passwords](#codes-and-passwords)
-9. [Command list and your own words](#command-list-and-your-own-words)
-10. [Testing and XEX export](#testing-and-xex-export)
-11. [How the game looks on the Atari](#how-the-game-looks-on-the-atari)
-12. [Example: the locked door](#example-the-locked-door)
-13. [Tips](#tips)
-14. [Files in the repository](#files-in-the-repository)
+6. [Characters](#characters)
+7. [Conditions (flags)](#conditions-flags)
+8. [Command actions and item moves](#command-actions-and-item-moves)
+9. [Codes and passwords](#codes-and-passwords)
+10. [Countdowns and move counting](#countdowns-and-move-counting)
+11. [Command list and your own words](#command-list-and-your-own-words)
+12. [Testing and XEX export](#testing-and-xex-export)
+13. [How the game looks on the Atari](#how-the-game-looks-on-the-atari)
+14. [Example: the locked door](#example-the-locked-door)
+15. [Tips](#tips)
+16. [Files in the repository](#files-in-the-repository)
 
 ## The program
 
@@ -35,7 +37,7 @@ At the top is the **Adventure title**. Saved and exported files are named after 
 
 Below it are three blue drop-down menus: **Adventure settings**, **Saving and game management** and **Title screen**.
 
-Under the line are the tabs where you build the game: **Rooms, Items, Conditions**, the commands **Take, Drop, Use, Open, Close, Give, Talk**, then **Codes and passwords**, **Command list** and finally **Play**.
+Under the line are the tabs where you build the game: **Rooms, Items, Characters, Conditions**, the commands **Take, Drop, Use, Open, Close, Give, Talk**, then **Codes and passwords**, **Countdowns**, **Command list** and finally **Play**.
 
 <img src="../docs/img/en/01_main.png" alt="Top of the editor" width="380">
 
@@ -121,6 +123,31 @@ For an item you fill in:
 
 In the game, items in a room are listed as "YOU SEE: …", an empty room as "YOU SEE: NOTHING." The inventory is listed as "YOU CARRY: …".
 
+## Characters
+
+In the **Characters** tab, **+ Character** adds a character: a guard, an innkeeper, a cat. In the game a character is shown on its own line **STANDING HERE:** above YOU SEE. When there is no character in the room, the STANDING HERE line is not shown.
+
+| Field | Meaning |
+| --- | --- |
+| Flag | The character's starting state, the same as for an item. |
+| Name | The word the player types, e.g. GUARD. |
+| Description | What the game prints on EXAMINE. |
+| Location | Tick the rooms where the character is. |
+| Moving character | A fixed character stands in all ticked rooms at once. A moving character is always in one of them and appears at random in another one after every move of the player. |
+
+<img src="../docs/img/en/11_characters.png" alt="Moving character CAT in the Characters tab" width="380">
+
+You can talk to a character (Talk tab), examine it and use an item on it. It cannot be taken, the game answers YOU CAN'T TAKE THAT. A move to "nowhere" (e.g. in a Talk action) makes the character leave for good.
+
+```
+STREET
+A NARROW STREET.
+
+EXITS: EAST, WEST
+STANDING HERE: GUARD, CAT.
+YOU SEE: NOTHING.
+```
+
 ## Conditions (flags)
 
 A flag is a switch the game remembers: it is either set or not. Flags let the game know that a door is unlocked, a lamp is lit or a key is broken.
@@ -191,6 +218,27 @@ How codes behave in the game:
 
 Flags from codes and passwords also show in the **Conditions** tab.
 
+## Countdowns and move counting
+
+The game counts moves. A move is every command the game understands. The game shows the number of moves at the end of the game (under GAME OVER or YOU WIN!) and any time on the **MOVES** command. A new game counts from zero again.
+
+In the **Countdowns** tab, **+ Countdown** sets that from a certain moment the player has only a limited number of moves. For example he uses a detonator and has 3 moves to run to a shelter.
+
+| Field | Meaning |
+| --- | --- |
+| Name | Only for you, e.g. "Bomb". |
+| Start flag | The countdown starts as soon as this flag is set (by an action, a code, a password, talking or a description). |
+| Number of moves | How many moves the player has from then on (1 to 254). |
+| Stop conditions | When they are met, the countdown ends with no effect, e.g. m:03 = the player reached room 03. |
+| Text when it runs out | What the game prints when the moves run out. |
+| Death when it runs out | The player dies: the text, an empty line, GAME OVER, the number of moves and a new game. |
+| Resulting condition | Without death this flag is set when it runs out (e.g. a candle burns out and it gets dark). |
+| Report the moves left | On the last moves the game prints MOVES LEFT: 3, 2, 1. |
+
+<img src="../docs/img/en/12_countdowns.png" alt="Countdown Bomb in the Countdowns tab" width="380">
+
+A countdown running from the start of the game: set its start flag as set at the start in the Conditions tab. The countdown then starts after the player's first command.
+
 ## Command list and your own words
 
 The **Command list** tab shows every command the game understands. Each one is a drop-down: the heading shows the main form, the built-in short forms in brackets and the number of words you added.
@@ -207,6 +255,7 @@ The **Command list** tab shows every command the game understands. Each one is a
 | ENTER CODE | ENTER |
 | SAY | |
 | TALK | |
+| MOVES | |
 
 When you open a command, you get five "another word" fields. Type one word in each, e.g. `HAND` and `OFFER` for GIVE, or `WAIT` for LOOK. Such a word does exactly the same as the main command.
 
@@ -255,6 +304,8 @@ YOU SEE: KEY, DOOR.
 
 >TAKE KEY
 ```
+
+When there are characters in the room, there is also a STANDING HERE: line with their names above YOU SEE.
 
 After Return the game repeats the command in the text in its full form: the short `exa key` is printed as `>EXAMINE KEY` with the answer below it. An unknown command is repeated as typed and answered with "I DON'T UNDERSTAND."
 

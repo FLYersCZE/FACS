@@ -146,6 +146,17 @@ CLSTL = $AA09
 CLSTH = $AA0A
 FTSAV = $AA0B
 DDEAD = $AA0C
+LKPASS = $AA0D
+CMCNT = $AA0E
+TURNL = $AA2C
+TURNH = $AA2D
+NUML = $AA2E
+NUMH = $AA2F
+NUMF = $AA30
+NUMX = $AA31
+TMI = $AA32
+TMN = $AA33
+; stav odpoctu: $AA40+i (0 ceka, 1-254 zbyva tahu, 255 hotovo)
 CDBUF = $AA10
 
         .ORG $2000
@@ -244,11 +255,13 @@ BFEND:  JSR SNAP
         JSR TITLE
 NOTIT:  LDA #1
         STA VON
+        JSR CMOVE
         JSR LOOK
 MAIN:   JSR GETLINE
         JSR PARSE
         JSR ECHO
         JSR DISPATCH
+        JSR TICK
         JMP MAIN
 
 DISPATCH:
@@ -263,7 +276,11 @@ DISPATCH:
         JSR PRSTR
         JMP NEWLINE
 DSPRET: RTS
-DSP1:   CMP #7
+DSP1:   INC TURNL
+        BNE DSP1A
+        INC TURNH
+DSP1A:  LDA VERB
+        CMP #7
         BCS DSP2
         JMP DOMOVE
 DSP2:   CMP #7
@@ -293,7 +310,10 @@ DSP6:   CMP #12
 DSP7:   CMP #13
         BNE DSP7A
         JMP DOPROZ
-DSP7A:  CMP #19
+DSP7A:  CMP #20
+        BNE DSP7T
+        JMP SAYTURNS
+DSP7T:  CMP #19
         BNE DSP7B
         JMP USE
 DSP7B:  CMP #17
@@ -354,6 +374,7 @@ DM2:    JSR PRSTR
 DM3:    JMP NEWLINE
 DM1:    LDA NEWR
         STA CUR
+        JSR CMOVE
         JMP LOOK
 
 DOTAKE: LDA NLEN
@@ -372,10 +393,8 @@ TK1:    LDA ITI
         JMP TKNO
 TK1A:
         JSR ITREC
-        LDY #0
-        LDA (IR),Y
-        CMP CUR
-        BNE TKN
+        JSR ISHERE
+        BEQ TKN
         JSR SETNP
         JSR MATCH
         BNE TKHIT
@@ -523,25 +542,46 @@ LKALIV: LDA CHML
         STA CP2H
         JSR RMOVE2
         JSR LOOKEX
+        LDA #1
+        STA LKPASS
+        JSR LKLIST
         LDA #0
+        STA LKPASS
+        JSR LKLIST
+        JMP NEWLINE
+LKLIST: LDA #0
         STA FLAG
         STA ITI
 LK1:    LDA ITI
         CMP NITEMS
         BCS LKEND
         JSR ITREC
-        LDY #0
+        LDY #15
         LDA (IR),Y
-        CMP CUR
+        CMP #2
+        BEQ LKC1
+        LDA #0
+        BEQ LKC2
+LKC1:   LDA #1
+LKC2:   CMP LKPASS
         BNE LKNX
+        JSR ISHERE
+        BEQ LKNX
         JSR SETNP
         LDA FLAG
         BNE LKSEP
-        LDA #<M_SEE
+        LDA LKPASS
+        BEQ LKH1
+        LDA #<M_STAND
+        STA PTR
+        LDA #>M_STAND
+        STA PTRH
+        JMP LKH2
+LKH1:   LDA #<M_SEE
         STA PTR
         LDA #>M_SEE
         STA PTRH
-        JSR PRSTR
+LKH2:   JSR PRSTR
         JMP LKNM
 LKSEP:  LDA #<M_COMMA
         STA PTR
@@ -560,7 +600,10 @@ LKNX:   INC ITI
         JMP LK1
 LKEND:  LDA FLAG
         BNE LKDOT
-        LDA #<M_SEE
+        LDA LKPASS
+        BEQ LKE1
+        RTS
+LKE1:   LDA #<M_SEE
         STA PTR
         LDA #>M_SEE
         STA PTRH
@@ -570,16 +613,14 @@ LKEND:  LDA FLAG
         LDA #>M_NIC
         STA PTRH
         JSR PRSTR
-        JSR NEWLINE
-        JMP LKRET
+        JMP NEWLINE
 LKDOT:
         LDA #<M_DOT
         STA PTR
         LDA #>M_DOT
         STA PTRH
         JSR PRSTR
-        JSR NEWLINE
-LKRET:  JMP NEWLINE
+        JMP NEWLINE
 
 ; INVCNT: A = počet předmětů v inventáři (ITI a IR zůstanou)
 INVCNT: LDA ITI
@@ -1043,7 +1084,7 @@ ECN1:   LDA GLI
 ECEND:  LDA #155
         JMP PUTC
 VNAMES: .BYTE "NORTH",0,"SOUTH",0,"EAST",0,"WEST",0,"UP",0,"DOWN",0,"LOOK",0,"INVENTORY",0
-        .BYTE "TAKE",0,"DROP",0,"USE",0,"HELP",0,"EXAMINE",0,"OPEN",0,"CLOSE",0,"GIVE",0,"ENTER CODE",0,"SAY",0,"TALK",0
+        .BYTE "TAKE",0,"DROP",0,"USE",0,"HELP",0,"EXAMINE",0,"OPEN",0,"CLOSE",0,"GIVE",0,"ENTER CODE",0,"SAY",0,"TALK",0,"MOVES",0
 
 ; INDRAW: spodní řádek příkazů: "ZADEJ PRIKAZ: " + text + kurzor
 INDRAW: LDX #0
@@ -1071,7 +1112,6 @@ IN3:    CPX #25
         INX
         JMP IN3
 IN4:    RTS
-M_ZADEJ: .BYTE "ENTER COMMAND: ",0
 
 ; KGET: A = znak z klávesnice (K:, IOCB 1)
 KGET:   LDX #$10
@@ -1329,17 +1369,26 @@ PMEND:  RTS
 
 ; TXCONV: převod ukazatele textu (TXSL/TXSH) na okno (PWPL/PWPH) a banku PWBK (255 = hlavní paměť).
 ; Režim 800XE (TXMODE=0): ukazatel je přímá adresa. Režim 130XE: ukazatel = banka*$4000 + offset;
-; adresy enginu ($2000-$337F, konec kódu) jsou přímé (hlášky enginu), ostatní jsou zabalené texty.
+; adresy enginu ($2000-ENGEND a $AB00-ENG2END, hlášky enginu) jsou přímé, ostatní jsou zabalené texty.
 TXCONV: LDA TXMODE
         BEQ TXDIR
         LDA TXSH
         CMP #$20
         BCC TXPACK
-        CMP #$3E
+        CMP #>ENGEND
+        BCC TXDIR
+        BNE TX2
+        LDA TXSL
+        CMP #<ENGEND
+        BCC TXDIR
+        BCS TXPACK
+TX2:    CMP #$AB
+        BCC TXPACK
+        CMP #>ENG2END
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$8A
+        CMP #<ENG2END
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
@@ -1896,24 +1945,8 @@ NEWLINE: LDA #<M_EOL
 VTAB:   .BYTE "N",0,1,"NORTH",0,1,"S",0,2,"SOUTH",0,2,"E",0,3,"EAST",0,3
         .BYTE "W",0,4,"WEST",0,4,"U",0,5,"UP",0,5,"D",0,6,"DOWN",0,6
         .BYTE "LOOK",0,7,"L",0,7,"I",0,8,"INVENTORY",0,8,"INV",0,8
-        .BYTE "TAKE",0,9,"GET",0,9,"DROP",0,10,"USE",0,11,"HELP",0,12,"EXAMINE",0,13,"X",0,13,"OPEN",0,14,"CLOSE",0,15,"GIVE",0,16,"ENTER",0,17,"SAY",0,18,"TALK",0,19,0
+        .BYTE "TAKE",0,9,"GET",0,9,"DROP",0,10,"USE",0,11,"HELP",0,12,"EXAMINE",0,13,"X",0,13,"OPEN",0,14,"CLOSE",0,15,"GIVE",0,16,"ENTER",0,17,"SAY",0,18,"TALK",0,19,"MOVES",0,20,0
 
-M_PROMPT: .BYTE "> ",0
-M_EOL:  .BYTE $9B,0
-M_NOTU: .BYTE "I DON'T UNDERSTAND.",0
-M_NOWAY: .BYTE "YOU CAN'T GO THAT WAY.",0
-M_SEE:  .BYTE "YOU SEE: ",0
-M_COMMA: .BYTE ", ",0
-M_DOT:  .BYTE ".",0
-M_HAVE: .BYTE "YOU CARRY: ",0
-M_FULL: .BYTE "YOU CAN'T CARRY ANY MORE.",0
-M_NOTHING: .BYTE "YOU HAVE NOTHING.",0
-M_TAKEN: .BYTE "TAKEN: ",0
-M_DROPPED: .BYTE "DROPPED: ",0
-M_NOHERE: .BYTE "YOU SEE NO SUCH THING HERE.",0
-M_NOHAVE: .BYTE "YOU DON'T HAVE THAT.",0
-M_TAKEWHAT: .BYTE "TAKE WHAT?",0
-M_DROPWHAT: .BYTE "DROP WHAT?",0
 EFILE:  .BYTE "E:",$9B
 KFILE:  .BYTE "K:",$9B
 
@@ -2001,8 +2034,8 @@ CKHERE: LDY CY
         INY
         LDA (CDP),Y
         JSR ILOC
-        CMP CUR
-        BEQ CKT5
+        JSR ISHP
+        BNE CKT5
         JMP CKNO
 CKT5:
 CKNEXT: LDA CY
@@ -2046,7 +2079,6 @@ CKNO:   LDA #0
         RTS
 
 BITS:   .BYTE 1,2,4,8,16,32,64,128
-M_LOCKED: .BYTE "YOU CAN'T GO THAT WAY YET.",0
 
 ; FINDIT: A = index předmětu (0-based) v místnosti nebo INV, který odpovídá slovu (NOFF,NLEN); jinak 255
 FINDIT: LDA #0
@@ -2057,10 +2089,10 @@ FI1:    LDA ITI
         JSR ITREC
         LDY #0
         LDA (IR),Y
-        CMP CUR
-        BEQ FI2
         CMP #255
-        BNE FIN
+        BEQ FI2
+        JSR ISHERE
+        BEQ FIN
 FI2:    JSR SETNP
         JSR MATCH
         BNE FIHIT
@@ -2110,6 +2142,255 @@ FTOK:   PHA
         STA NLEN
         PLA
         RTS
+
+; ---- POSTAVY: predmet s druhem 2 (+15); +5/+6 seznam mistnosti (konci 0), +7 pohybliva
+; misto 253 = postava stoji ve vsech mistnostech ze seznamu
+; ISHERE (IR) / ISHP (ITPL): A=1 a Z=0, kdyz je predmet v aktualni mistnosti
+ISHERE: LDA IR
+        STA ITPL
+        LDA IRH
+        STA ITPH
+ISHP:   LDY #0
+        LDA (ITPL),Y
+        CMP CUR
+        BEQ ISH1
+        CMP #253
+        BNE ISH0
+        LDY #5
+        LDA (ITPL),Y
+        STA SPTR
+        INY
+        LDA (ITPL),Y
+        STA SPTRH
+        LDY #0
+ISL:    LDA (SPTR),Y
+        BEQ ISH0
+        CMP CUR
+        BEQ ISH1
+        INY
+        BNE ISL
+ISH0:   LDA #0
+        RTS
+ISH1:   LDA #1
+        RTS
+; CMOVE: kazda pohybliva postava (ne nikde) se nahodne presune do jedne z mistnosti ze seznamu
+CMOVE:  LDA #0
+        STA ITI
+CMV1:   LDA ITI
+        CMP NITEMS
+        BCS CMVX
+        JSR ITREC
+        LDY #15
+        LDA (IR),Y
+        CMP #2
+        BNE CMVN
+        LDY #7
+        LDA (IR),Y
+        BEQ CMVN
+        LDY #0
+        LDA (IR),Y
+        BEQ CMVN
+        CMP #255
+        BEQ CMVN
+        LDY #5
+        LDA (IR),Y
+        STA SPTR
+        INY
+        LDA (IR),Y
+        STA SPTRH
+        ORA SPTR
+        BEQ CMVN
+        LDY #0
+CMC:    LDA (SPTR),Y
+        BEQ CMC2
+        INY
+        BNE CMC
+CMC2:   CPY #0
+        BEQ CMVN
+        STY CMCNT
+        LDA $D20A
+CMR:    CMP CMCNT
+        BCC CMR2
+        SEC
+        SBC CMCNT
+        JMP CMR
+CMR2:   TAY
+        LDA (SPTR),Y
+        LDY #0
+        STA (IR),Y
+CMVN:   INC ITI
+        JMP CMV1
+CMVX:   RTS
+
+; ---- POCITANI TAHU A ODPOCTY
+; SAYTURNS: vypise POCET TAHU: n
+SAYTURNS: LDA #<M_TURNS
+        STA PTR
+        LDA #>M_TURNS
+        STA PTRH
+        JSR PRSTR
+        LDA TURNL
+        STA NUML
+        LDA TURNH
+        STA NUMH
+        JSR PRN16
+        JMP NEWLINE
+; PRN16: cislo NUML/NUMH desitkove bez uvodnich nul
+PRN16:  LDA #0
+        STA NUMF
+        LDX #0
+NU1:    LDY #0
+NU2:    LDA NUML
+        SEC
+        SBC DECL,X
+        PHA
+        LDA NUMH
+        SBC DECH,X
+        BCC NU3
+        STA NUMH
+        PLA
+        STA NUML
+        INY
+        JMP NU2
+NU3:    PLA
+        TYA
+        BNE NU4
+        LDA NUMF
+        BNE NU4
+        CPX #4
+        BNE NU5
+NU4:    TYA
+        CLC
+        ADC #48
+        STX NUMX
+        JSR PUTC
+        LDX NUMX
+        LDA #1
+        STA NUMF
+NU5:    INX
+        CPX #5
+        BNE NU1
+        RTS
+DECL:   .BYTE $10,$E8,$64,$0A,$01
+DECH:   .BYTE $27,$03,$00,$00,$00
+; TICK: po kazdem prikazu, kteremu hra rozumi: odpocty na ($4016) - pocet, pak zaznamy po 10 B
+; 0 spousteci priznak, 1 pocet tahu, 2/3 podminky zastaveni, 4/5 text, 6 smrt, 7 vznikly priznak, 8 hlasit
+TICK:   LDA VERB
+        BNE TCK0
+        RTS
+TCK0:   LDA $4016
+        ORA $4017
+        BNE TCK1
+        RTS
+TCK1:   LDA $4016
+        STA SPTR
+        LDA $4017
+        STA SPTRH
+        LDY #0
+        LDA (SPTR),Y
+        STA TMN
+        LDA SPTR
+        CLC
+        ADC #1
+        STA RPL2
+        LDA SPTRH
+        ADC #0
+        STA RPH2
+        LDA #0
+        STA TMI
+TL1:    LDA TMI
+        CMP TMN
+        BCC TL2
+        RTS
+TL2:    LDX TMI
+        LDA $AA40,X
+        CMP #255
+        BNE TL2A
+        JMP TLNX
+TL2A:   CMP #0
+        BNE TLRUN
+        LDY #0
+        LDA (RPL2),Y
+        CMP #255
+        BNE TL3
+        JMP TLNX
+TL3:    JSR FLGTST
+        BNE TL4
+        JMP TLNX
+TL4:    LDY #1
+        LDA (RPL2),Y
+        LDX TMI
+        STA $AA40,X
+        JMP TLNX
+TLRUN:  LDY #2
+        LDA (RPL2),Y
+        STA CDP
+        INY
+        LDA (RPL2),Y
+        STA CDPH
+        ORA CDP
+        BEQ TLDEC
+        JSR CONDOK
+        BEQ TLDEC
+        LDX TMI
+        LDA #255
+        STA $AA40,X
+        JMP TLNX
+TLDEC:  LDX TMI
+        LDA $AA40,X
+        SEC
+        SBC #1
+        STA $AA40,X
+        BEQ TLEXP
+        LDY #8
+        LDA (RPL2),Y
+        BEQ TLNX
+        LDX TMI
+        LDA $AA40,X
+        CMP #4
+        BCS TLNX
+        STA NUML
+        LDA #0
+        STA NUMH
+        LDA #<M_LEFT
+        STA PTR
+        LDA #>M_LEFT
+        STA PTRH
+        JSR PRSTR
+        JSR PRN16
+        JSR NEWLINE
+        JMP TLNX
+TLEXP:  LDX TMI
+        LDA #255
+        STA $AA40,X
+        LDY #4
+        LDA (RPL2),Y
+        STA PTR
+        INY
+        LDA (RPL2),Y
+        STA PTRH
+        ORA PTR
+        BEQ TLE1
+        JSR PRSTR
+        JSR NEWLINE
+TLE1:   LDY #6
+        LDA (RPL2),Y
+        BEQ TLE2
+        JSR NEWLINE
+        JMP DEATH
+TLE2:   LDY #7
+        LDA (RPL2),Y
+        CMP #255
+        BEQ TLNX
+        JSR SETFLG
+TLNX:   LDA RPL2
+        CLC
+        ADC #10
+        STA RPL2
+        BCC TLN2
+        INC RPH2
+TLN2:   INC TMI
+        JMP TL1
 
 ; SETFLG2: druhý příznak pravidla (R2_FLAG2+NEWR), 255 = žádný
 SETFLG2: LDY #10
@@ -2597,18 +2878,7 @@ USNH3:
         JSR PRSTR
         JMP NEWLINE
 
-M_USEWHAT: .BYTE "USE WHAT?",0
-M_NOTHAPP: .BYTE "NOTHING HAPPENED.",0
-M_OPENWHAT: .BYTE "OPEN WHAT?",0
-M_CLOSEWHAT: .BYTE "CLOSE WHAT?",0
-M_GIVEWHAT: .BYTE "GIVE WHAT?",0
-M_NOOPEN: .BYTE "IT WON'T OPEN.",0
-M_NOCLOSE: .BYTE "IT WON'T CLOSE.",0
-M_NOGIVE: .BYTE "THERE IS NO ONE TO GIVE IT TO.",0
 
-M_TALKWHAT: .BYTE "WHO SHALL I TALK TO?",0
-M_NOONE: .BYTE "THERE IS NOBODY LIKE THAT HERE.",0
-M_NOTALK: .BYTE "YOU GET NO ANSWER.",0
 
 ; HELP: seznam příkazů
 HELP:   LDA #<M_HELP1
@@ -2623,8 +2893,6 @@ HELP:   LDA #<M_HELP1
         STA PTRH
         JSR PRSTR
         JMP NEWLINE
-M_HELP1: .BYTE "COMMANDS: NORTH SOUTH EAST WEST UP DOWN",$9B,"LOOK INVENTORY TAKE DROP EXAMINE",0
-M_HELP2: .BYTE "USE (X ON Y) OPEN CLOSE GIVE HELP",$9B,"ENTER CODE X  SAY X  TALK X",0
 
 ; ROOMTEXT: CHOS = popis místnosti CUR (poslední platný další popisek, jinak základní)
 ROOMTEXT: JSR ROOMREC
@@ -2785,8 +3053,6 @@ PZMV:   LDA CHML
         STA CP2H
         JMP RMOVE2
 
-M_EXWHAT: .BYTE "EXAMINE WHAT?",0
-M_NOSPEC: .BYTE "NOTHING SPECIAL.",0
 
 ; ALLST: MATCH přes názvy všech stavů předmětu IR; A=1 když některý odpovídá
 ALLST:  LDA IR
@@ -2931,6 +3197,7 @@ DEATH:  LDA #<M_DEAD
         STA PTRH
 ENDGAME: JSR PRSTR
         JSR NEWLINE
+        JSR SAYTURNS
         LDA #<M_PRESS
         STA PTR
         LDA #>M_PRESS
@@ -2940,13 +3207,11 @@ ENDGAME: JSR PRSTR
         LDX #$FF
         TXS
         JSR RESTOR
+        JSR CMOVE
         JSR CLRSCR
         JSR LOOK
         JMP MAIN
 DBITS:  .BYTE 1,2,4,8,16,32
-M_WIN:  .BYTE "YOU WIN!",0
-M_DEAD: .BYTE "GAME OVER",0
-M_PRESS: .BYTE "PRESS A KEY",0
 
 ; ---- KODY A HESLA: seznam na ($4014): pocet, pak zaznamy po 16 B
 ; 0 typ (1 kod, 2 heslo), 1 mistnost (255 kdekoli), 2 smrt pri spatne odpovedi, 3/4 podminky,
@@ -2958,6 +3223,13 @@ CZ1:    STA $A920,X
         INX
         CPX #224
         BNE CZ1
+        LDX #0
+CZ2:    STA $AA40,X
+        INX
+        CPX #32
+        BNE CZ2
+        STA TURNL
+        STA TURNH
         RTS
 DOCODE: LDA VERB
         SEC
@@ -3183,6 +3455,50 @@ CM2:    LDA (SPTR),Y
         RTS
 CMNO:   LDA #0
         RTS
+
+DIRSTR: .BYTE "NORTH",0,"SOUTH",0,"EAST",0,"WEST",0,"UP",0,"DOWN",0
+ENGEND:
+; ---- druha cast enginu nad obrazovkou ($AB00-$AFFF, pod znakovou sadou): hlasky ----
+        .ORG $AB00
+M_ZADEJ: .BYTE "ENTER COMMAND: ",0
+M_PROMPT: .BYTE "> ",0
+M_EOL:  .BYTE $9B,0
+M_NOTU: .BYTE "I DON'T UNDERSTAND.",0
+M_NOWAY: .BYTE "YOU CAN'T GO THAT WAY.",0
+M_STAND: .BYTE "STANDING HERE: ",0
+M_TURNS: .BYTE "MOVES: ",0
+M_LEFT: .BYTE "MOVES LEFT: ",0
+M_SEE:  .BYTE "YOU SEE: ",0
+M_COMMA: .BYTE ", ",0
+M_DOT:  .BYTE ".",0
+M_HAVE: .BYTE "YOU CARRY: ",0
+M_FULL: .BYTE "YOU CAN'T CARRY ANY MORE.",0
+M_NOTHING: .BYTE "YOU HAVE NOTHING.",0
+M_TAKEN: .BYTE "TAKEN: ",0
+M_DROPPED: .BYTE "DROPPED: ",0
+M_NOHERE: .BYTE "YOU SEE NO SUCH THING HERE.",0
+M_NOHAVE: .BYTE "YOU DON'T HAVE THAT.",0
+M_TAKEWHAT: .BYTE "TAKE WHAT?",0
+M_DROPWHAT: .BYTE "DROP WHAT?",0
+M_LOCKED: .BYTE "YOU CAN'T GO THAT WAY YET.",0
+M_USEWHAT: .BYTE "USE WHAT?",0
+M_NOTHAPP: .BYTE "NOTHING HAPPENED.",0
+M_OPENWHAT: .BYTE "OPEN WHAT?",0
+M_CLOSEWHAT: .BYTE "CLOSE WHAT?",0
+M_GIVEWHAT: .BYTE "GIVE WHAT?",0
+M_NOOPEN: .BYTE "IT WON'T OPEN.",0
+M_NOCLOSE: .BYTE "IT WON'T CLOSE.",0
+M_NOGIVE: .BYTE "THERE IS NO ONE TO GIVE IT TO.",0
+M_TALKWHAT: .BYTE "WHO SHALL I TALK TO?",0
+M_NOONE: .BYTE "THERE IS NOBODY LIKE THAT HERE.",0
+M_NOTALK: .BYTE "YOU GET NO ANSWER.",0
+M_HELP1: .BYTE "COMMANDS: NORTH SOUTH EAST WEST UP DOWN",$9B,"LOOK INVENTORY TAKE DROP EXAMINE",0
+M_HELP2: .BYTE "USE (X ON Y) OPEN CLOSE GIVE HELP",$9B,"ENTER CODE X  SAY X  TALK X  MOVES",0
+M_EXWHAT: .BYTE "EXAMINE WHAT?",0
+M_NOSPEC: .BYTE "NOTHING SPECIAL.",0
+M_WIN:  .BYTE "YOU WIN!",0
+M_DEAD: .BYTE "GAME OVER",0
+M_PRESS: .BYTE "PRESS A KEY",0
 M_CODEQ: .BYTE "WHAT CODE?",0
 M_SAYQ: .BYTE "WHAT SHALL I SAY?",0
 M_CBAD: .BYTE "WRONG CODE.",0
@@ -3191,9 +3507,8 @@ M_CDONE: .BYTE "YOU HAVE ALREADY DONE THAT.",0
 M_CNONE: .BYTE "THERE IS NOWHERE TO ENTER A CODE HERE.",0
 M_SNONE: .BYTE "NOBODY ANSWERED YOU.",0
 M_COK:  .BYTE "CORRECT.",0
-
-DIRSTR: .BYTE "NORTH",0,"SOUTH",0,"EAST",0,"WEST",0,"UP",0,"DOWN",0
 M_EXITS: .BYTE "EXITS: ",0
 M_NONE: .BYTE "NONE.",0
 M_NIC:  .BYTE "NOTHING.",0
 M_STAT: .BYTE "YOU CAN'T TAKE THAT.",0
+ENG2END:

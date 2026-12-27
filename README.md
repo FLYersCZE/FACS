@@ -21,15 +21,17 @@ Obě verze v jednom souboru jsou na [flyerscze.github.io/FACS/FACS.html](https:/
 3. [Nastavení textovky a úvodní obrazovka](#nastavení-textovky-a-úvodní-obrazovka)
 4. [Místnosti a směry](#místnosti-a-směry)
 5. [Předměty](#předměty)
-6. [Podmínky (příznaky)](#podmínky-příznaky)
-7. [Akce u příkazů a přesuny předmětů](#akce-u-příkazů-a-přesuny-předmětů)
-8. [Kódy a hesla](#kódy-a-hesla)
-9. [Seznam příkazů a vlastní slova](#seznam-příkazů-a-vlastní-slova)
-10. [Vyzkoušení a export do XEX](#vyzkoušení-a-export-do-xex)
-11. [Jak hra vypadá na Atari](#jak-hra-vypadá-na-atari)
-12. [Příklad: zamčené dveře](#příklad-zamčené-dveře)
-13. [Tipy](#tipy)
-14. [Soubory v repozitáři](#soubory-v-repozitáři)
+6. [Postavy](#postavy)
+7. [Podmínky (příznaky)](#podmínky-příznaky)
+8. [Akce u příkazů a přesuny předmětů](#akce-u-příkazů-a-přesuny-předmětů)
+9. [Kódy a hesla](#kódy-a-hesla)
+10. [Odpočty a počítání tahů](#odpočty-a-počítání-tahů)
+11. [Seznam příkazů a vlastní slova](#seznam-příkazů-a-vlastní-slova)
+12. [Vyzkoušení a export do XEX](#vyzkoušení-a-export-do-xex)
+13. [Jak hra vypadá na Atari](#jak-hra-vypadá-na-atari)
+14. [Příklad: zamčené dveře](#příklad-zamčené-dveře)
+15. [Tipy](#tipy)
+16. [Soubory v repozitáři](#soubory-v-repozitáři)
 
 ## Popis programu
 
@@ -39,7 +41,7 @@ Pod ním jsou tři modrá zavírací menu: **Nastavení textovky**, **Ukládán�
 
 Pod logem vlevo jsou vlaječky: 🇨🇿 je zvýrazněná, 🇬🇧 přepne na anglickou verzi. Vpravo je modré tlačítko **Návod**, které otevře tenhle návod přímo v editoru, i s obrázky.
 
-Pod čarou jsou záložky, ve kterých hru stavíš: **Místnosti, Předměty, Podmínky**, příkazy **Vzít, Položit, Použít, Otevři, Zavři, Dej, Mluv**, pak **Kódy a hesla**, dál **Seznam příkazů** a nakonec **Hrát**.
+Pod čarou jsou záložky, ve kterých hru stavíš: **Místnosti, Předměty, Postavy, Podmínky**, příkazy **Vzít, Položit, Použít, Otevři, Zavři, Dej, Mluv**, pak **Kódy a hesla**, **Odpočty**, dál **Seznam příkazů** a nakonec **Hrát**.
 
 <img src="docs/img/01_hlavni.png" alt="Horní část editoru" width="380">
 
@@ -125,6 +127,31 @@ U předmětu vyplňuješ:
 
 Ve hře se předměty v místnosti vypisují jako „VIDIS ZDE: …“, prázdná místnost jako „VIDIS ZDE: NIC.“ Inventář hra vypíše jako „MAS U SEBE: …“.
 
+## Postavy
+
+V záložce **Postavy** tlačítkem **+ Postava** založíš postavu: strážce, hostinského, kočku. Postava se ve hře vypíše na zvláštním řádku **STOJI ZDE:** nad VIDIS ZDE. Když v místnosti žádná postava není, řádek STOJI ZDE se nevypíše.
+
+| Pole | Význam |
+| --- | --- |
+| Příznak | Výchozí stav postavy, stejně jako u předmětu. |
+| Jméno | Slovo, které hráč píše, třeba STRAZ. |
+| Popisek | Co hra vypíše na PROZKOUMEJ. |
+| Umístění | Zaškrtneš místnosti, kde postava je. |
+| Pohyblivá postava | Nezaškrtnutá postava stojí ve všech zaškrtnutých místnostech najednou. Zaškrtnutá postava je vždy v jedné z nich a po každém přechodu hráče se náhodně objeví v jiné. |
+
+<img src="docs/img/11_postavy.png" alt="Pohyblivá postava KOCKA v záložce Postavy" width="380">
+
+S postavou jde mluvit (záložka Mluv), prozkoumat ji a použít na ni předmět. Sebrat ji nejde, hra odpoví TOHLE SE NEDA VZIT. Přesunem „nikde“ (třeba v akci Mluv) postava odejde a už se neobjeví.
+
+```
+ULICE
+UZKA ULICE.
+
+MOZNE SMERY: VYCHOD, ZAPAD
+STOJI ZDE: STRAZ, KOCKA.
+VIDIS ZDE: NIC.
+```
+
 ## Podmínky (příznaky)
 
 Příznak je vypínač, který si hra pamatuje: buď platí, nebo neplatí. Pomocí příznaků hra ví, že jsou dveře odemčené, lampa rozsvícená nebo klíč zlomený.
@@ -195,6 +222,27 @@ Jak se kódy chovají ve hře:
 
 Příznaky z kódů a hesel uvidíš i v záložce **Podmínky**.
 
+## Odpočty a počítání tahů
+
+Hra počítá tahy. Tah je každý příkaz, kterému hra rozumí. Počet tahů hra vypíše na konci hry (pod KONEC HRY nebo VYHRAL JSI!) a kdykoli na příkaz **TAHY**. Při nové hře se počítá znovu od nuly.
+
+V záložce **Odpočty** tlačítkem **+ Odpočet** nastavíš, že hráč má od určité chvíle jen omezený počet tahů. Třeba použije rozbušku a má 3 tahy na útěk do úkrytu.
+
+| Pole | Význam |
+| --- | --- |
+| Název | Jen pro tebe, třeba „Bomba“. |
+| Spouštěcí příznak | Odpočet začne, jakmile se tento příznak nastaví (akcí, kódem, heslem, mluvením nebo popiskem). |
+| Počet tahů | Kolik tahů hráč od té chvíle má (1 až 254). |
+| Podmínky zastavení | Když se splní, odpočet skončí bez následků, třeba m:03 = hráč doběhl do místnosti 03. |
+| Text, když vyprší | Co hra vypíše, když tahy dojdou. |
+| Smrt, když vyprší | Hráč zemře: text, prázdný řádek, KONEC HRY, počet tahů a nová hra. |
+| Vzniklá podmínka | Bez smrti se po vypršení nastaví tento příznak (třeba svíčka dohoří a nastaví se tma). |
+| Hlásit zbývající tahy | Hra na posledních tazích vypíše ZBYVAJICI TAHY: 3, 2, 1. |
+
+<img src="docs/img/12_odpocty.png" alt="Odpočet Bomba v záložce Odpočty" width="380">
+
+Odpočet běžící od začátku hry: spouštěcí příznak nastav v záložce Podmínky jako nastavený na začátku hry. Odpočet pak začne po prvním příkazu hráče.
+
 ## Seznam příkazů a vlastní slova
 
 Záložka **Seznam příkazů** ukazuje všechny příkazy, kterým hra rozumí. Každý je zavírací menu: v nadpisu je hlavní tvar, v závorce vestavěné zkratky a počet slov, která jsi doplnil.
@@ -212,6 +260,7 @@ Záložka **Seznam příkazů** ukazuje všechny příkazy, kterým hra rozumí.
 | ZADEJ KOD | ZADEJ |
 | REKNI | |
 | MLUV | |
+| TAHY | |
 
 Po rozkliknutí máš pět políček „další výraz“. Do každého napiš jedno slovo bez háčků, třeba u DEJ `PODEJ` a `VENUJ`, u SITUACE `CEKEJ`. Takové slovo dělá přesně totéž co hlavní příkaz.
 
@@ -260,6 +309,8 @@ VIDIS ZDE: KLIC.
 
 >SEBER KLIC
 ```
+
+Když jsou v místnosti postavy, je nad VIDIS ZDE ještě řádek STOJI ZDE: s jejich jmény.
 
 Po Returnu hra zopakuje příkaz do textu v plném tvaru: zkrácené `pou kli` vypíše jako `>POUZIJ KLIC` a pod něj odpověď. Neznámý příkaz zopakuje, jak byl napsán, a odpoví „TOMU NEROZUMIM.“
 
