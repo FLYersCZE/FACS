@@ -2,7 +2,7 @@
 
 ![FLYers Adventure Construction Set](logo.png)
 
-FACS je editor textových her (textovek) pro Atari 800 XE a 130 XE. Hru v něm poskládáš z místností, předmětů a podmínek. Vyzkoušíš ji přímo v editoru a vyexportuješ jako soubor `.xex`, který spustíš na Atari nebo v emulátoru.
+FACS je editor textových her (textovek) pro Atari 800 XE, 130 XE a Atari s pamětí 320 KB. Hru v něm poskládáš z místností, předmětů a podmínek. Vyzkoušíš ji přímo v editoru a vyexportuješ jako soubor `.xex`, který spustíš na Atari nebo v emulátoru.
 
 **Otevři na počítači nebo na telefonu: [flyerscze.github.io/FACS](https://flyerscze.github.io/FACS/)**
 
@@ -21,6 +21,7 @@ Novinky podle data, nejnovější nahoře. Rozklikni datum a uvidíš všechny v
 <details markdown="1">
 <summary>27. 12. 2026</summary>
 
+- **ver. 1.179 (EN 1.16):** export XEX 320 KB pro Atari s rozšířenou pamětí; hra si při nahrávání sama najde banky (Compy Shop, Rambo i větší rozšíření); hláška po exportu ukáže velikost textů.
 - **ver. 1.178 (EN 1.15):** oprava: Načíst teď načte i stejný soubor vybraný podruhé po sobě.
 - **ver. 1.177 (EN 1.14):** Smrt a Výhra u místnosti mají podmínky a vlastní text; oprava: po druhé smrti nebo výhře v jedné hře se předměty nevracely na původní místa.
 - **ver. 1.176 (EN 1.13):** hlášky VZAL JSI a POLOZIL JSI píšou název podle stavu (HORICI LOUC), odpočet spuštěný od začátku hry ubírá tah už prvním příkazem, export pro MADS obsahuje i postavy a odpočty.
@@ -89,6 +90,7 @@ Všechno kolem souborů najdeš v modrém menu **Ukládání a správa hry**.
 | Import | Rozbalí pole pro JSON jako text: hru můžeš vypsat, zkopírovat nebo vložit z textu. Hodí se na telefonu, kde se soubory hůř přenášejí. |
 | XEX | Vyexportuje hru pro Atari 800 XE (64 KB). |
 | XEX 130XE | Vyexportuje hru pro Atari 130 XE. Texty se uloží do přídavných bank paměti, takže se vejde mnohem delší hra. |
+| XEX 320 KB | Vyexportuje hru pro Atari s rozšířením paměti na 320 KB nebo víc. Texty se uloží až do 16 bank (asi 220 KB textů). |
 | Export | Otevře záložku se zdrojákem pro assembler MADS a s JSON projektu ke zkopírování. |
 
 Zálohuj tlačítkem **Uložit** po každé větší práci. Úložiště prohlížeče se dá smazat (vyčištěním dat prohlížeče), soubor JSON ne.
@@ -322,8 +324,12 @@ Tlačítko **Hrát znovu od začátku** vrátí zkušební hru na start, rozprac
 Když je hra hotová:
 
 1. Otevři menu **Ukládání a správa hry**.
-2. Klikni na **XEX** (Atari 800 XE), nebo na **XEX 130XE**, když je hra dlouhá.
+2. Klikni na **XEX** (Atari 800 XE), na **XEX 130XE**, když je hra dlouhá, nebo na **XEX 320 KB**, když se nevejde ani do 130 XE.
 3. Stažený soubor `.xex` spusť na Atari, nebo v emulátoru (Altirra, Atari800, emulátor na telefonu). V emulátoru se otevírá jako binární soubor nebo program.
+
+U 130 XE a 320 KB hláška po exportu ukáže i to, kolik KB textů hra má a v kolika bankách.
+
+**XEX 320 KB:** hra pro Atari s rozšířenou pamětí. Při nahrávání si sama zjistí, jaké rozšíření počítač má: Compy Shop, Rambo i větší (576 KB, 1 MB, Ultimate 1MB). Když je paměti málo, napíše HRA POTREBUJE 320 KB PAMETI. Malá hra vyexportovaná jako 320 KB běží i na obyčejném 130 XE, pokud se vejde do jeho 4 bank. Soubor je velký (16 KB na každou banku), proto ho spouštěj z obrazu ATR, SIO2SD nebo v emulátoru. V Atari800 zvol 320XE (Compy Shop) nebo Rambo, v Altirře rozšíření paměti 320 KB.
 
 Výsledek exportu ukáže záložka **Export** (v menu Ukládání a správa hry): velikost souboru, upozornění na drobnosti (třeba přesouvaný předmět, který ve hře není), nebo „XEX se nepodařil“ i s důvodem, třeba příliš dlouhý scroller.
 

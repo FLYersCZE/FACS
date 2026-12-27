@@ -2,7 +2,7 @@
 
 ![FLYers Adventure Construction Set](../logo.png)
 
-FACS is an editor for text adventures on the Atari 800 XE and 130 XE. You build the game from rooms, items and conditions, test it right in the editor and export it as an `.xex` file that runs on a real Atari or in an emulator.
+FACS is an editor for text adventures on the Atari 800 XE, 130 XE and Ataris with 320 KB of memory. You build the game from rooms, items and conditions, test it right in the editor and export it as an `.xex` file that runs on a real Atari or in an emulator.
 
 **Open it on a computer or a phone: [flyerscze.github.io/FACS/en](https://flyerscze.github.io/FACS/en/)**
 
@@ -19,6 +19,7 @@ News by date, newest first. Open a date to see all versions from that day.
 <details markdown="1">
 <summary>27 December 2026</summary>
 
+- **ver. 1.16 (CZ 1.179):** XEX 320 KB export for an Atari with expanded memory; while loading the game finds the banks itself (Compy Shop, Rambo and bigger expansions); the message after export shows the size of the texts.
 - **ver. 1.15 (CZ 1.178):** fix: Load now loads the same file even when chosen twice in a row.
 - **ver. 1.14 (CZ 1.177):** Death and Win in a room have conditions and their own text; fix: after the second death or win items did not return to their places.
 - **ver. 1.13 (CZ 1.176):** the TAKEN and DROPPED messages use the name of the current state (BURNING TORCH), a countdown started at the beginning of the game takes a move with the first command, the MADS export includes characters and countdowns.
@@ -87,6 +88,7 @@ Everything about files is in the blue menu **Saving and game management**.
 | Import | Opens a box for JSON as text: you can show the game, copy it or paste it from text. Handy on a phone, where files are harder to move. |
 | XEX | Exports the game for the Atari 800 XE (64 KB). |
 | XEX 130XE | Exports the game for the Atari 130 XE. The texts go into the extra memory banks, so a much longer game fits. |
+| XEX 320 KB | Exports the game for an Atari with a 320 KB or larger memory expansion. The texts go into up to 16 banks (about 220 KB of text). |
 | Export | Opens the tab with source code for the MADS assembler and the project JSON to copy. |
 
 Back up with **Save** after every bigger piece of work. Browser storage can be wiped (by clearing browser data), a JSON file cannot.
@@ -319,8 +321,12 @@ The **Play** tab runs the game right in the editor (Test game). You type command
 When the game is finished:
 
 1. Open the **Saving and game management** menu.
-2. Click **XEX** (Atari 800 XE), or **XEX 130XE** if the game is long.
+2. Click **XEX** (Atari 800 XE), **XEX 130XE** if the game is long, or **XEX 320 KB** if it does not fit even into the 130 XE.
 3. Run the downloaded `.xex` file on the Atari or in an emulator (Altirra, Atari800, an emulator on your phone). In an emulator it is opened as a binary file or program.
+
+For the 130 XE and 320 KB the message after export also shows how many KB of texts the game has and in how many banks.
+
+**XEX 320 KB:** a game for an Atari with expanded memory. While loading it finds out which expansion the computer has: Compy Shop, Rambo or a bigger one (576 KB, 1 MB, Ultimate 1MB). If there is too little memory, it prints THIS GAME NEEDS 320 KB OF MEMORY. A small game exported as 320 KB also runs on a plain 130 XE if it fits into its 4 banks. The file is large (16 KB per bank), so run it from an ATR image, SIO2SD or in an emulator. In Atari800 choose 320XE (Compy Shop) or Rambo, in Altirra a 320 KB memory expansion.
 
 The **Export** tab (in the Saving and game management menu) shows the result of the export: the file size, warnings about small things (e.g. a moved item that is not in the game), or "XEX failed" with the reason, e.g. a scroller that is too long.
 

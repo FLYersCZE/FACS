@@ -170,14 +170,18 @@ DKCUR = $AA3B
 DKSI = $AA3C
 DKSN = $AA3D
 TMODE = $AA3E
+RDTX = $AA3F
 
         .ORG $2000
 START:  LDA #1
         STA $2F0
+        LDA TXMODE
+        CMP #2
+        BEQ ST320
         LDA $400C
         AND #$01
         STA TXMODE
-        LDA $400C
+ST320:        LDA $400C
         AND #$FC
         STA $2C6
         STA $2C8
@@ -188,6 +192,7 @@ START:  LDA #1
         JSR CLRSCR
         JSR SETFNT
         JSR SETSCR
+        JSR MEMCK
         LDA $400A
         STA FLGL
         LDA $400B
@@ -1563,7 +1568,11 @@ TXDIR:  LDA TXSL
         LDA #255
         STA PWBK
         RTS
-TXPACK: LDA TXSL
+TXPACK: LDA TXMODE
+        CMP #2
+        BNE TXP13
+        JMP TXP32
+TXP13:  LDA TXSL
         STA PWPL
         LDA TXSH
         AND #$3F
@@ -1586,9 +1595,10 @@ RDT:    LDA PWBK
         BNE RDT1
         LDA (PWPL),Y
         RTS
-RDT1:   ASL A
-        ASL A
-        ORA #$E3
+RDT1:   STX RDTX
+        TAX
+        LDA BKTAB,X
+        LDX RDTX
         STA PORTB
         LDA (PWPL),Y
         PHA
@@ -1597,33 +1607,6 @@ RDT1:   ASL A
         PLA
         RTS
 
-; BKSTUB: XEX INIT. Zkopíruje okno $4000-$7FFF z hlavní paměti do extra banky BKN a zvýší BKN.
-BKSTUB: LDA #0
-        STA SRCL
-        LDA #$40
-        STA SRCH
-        LDY #0
-BK1:    LDA (SRCL),Y
-        PHA
-        LDA BKN
-        ASL A
-        ASL A
-        ORA #$E3
-        STA PORTB
-        PLA
-        STA (SRCL),Y
-        LDA #$FF
-        STA PORTB
-        INY
-        BNE BK1
-        INC SRCH
-        LDA SRCH
-        CMP #$80
-        BNE BK1
-        INC BKN
-        RTS
-BKN:    .BYTE 0
-TXMODE: .BYTE 0
 
 ; ---- titulní obrazovka: záznam (TLP): +0 scroll, +2/+4/+6 název 1-3, +8..+18 autoři a datum 1-6, +20..+32 volné řádky 1-7
 ; každé pole je ukazatel na text (0 = prázdné). Název a autor centrované, datum vlevo. Scroll na řádku 0.
@@ -3641,6 +3624,132 @@ DIRSTR: .BYTE "SEVER",0,"JIH",0,"VYCHOD",0,"ZAPAD",0,"NAHORU",0,"DOLU",0
 ENGEND:
 ; ---- druha cast enginu nad obrazovkou ($AB00-$AFFF, pod znakovou sadou): hlasky ----
         .ORG $AB00
+; ---- banky: 130XE (4 banky) a 320 KB (az 16 bank, zjistene pri nahravani) ----
+; TXMODE: 0 = 800XE, 1 = 130XE, 2 = 320 KB (nastavi segment XEX); NEEDBK = pocet bank, ktere hra potrebuje
+TXMODE: .BYTE 0
+NEEDBK: .BYTE 0
+BKN:    .BYTE 0
+BKCNT:  .BYTE 4
+; hodnoty PORTB pro banky 0-15 (vychozi = 130XE)
+BKTAB:  .BYTE $E3,$E7,$EB,$EF,0,0,0,0,0,0,0,0,0,0,0,0
+BKSAV:  .BYTE 0
+BKTV:   .BYTE 0
+BKTC:   .BYTE 0
+; BKSTUB: XEX INIT. Zkopíruje okno $4000-$7FFF z hlavní paměti do extra banky BKN a zvýší BKN.
+BKSTUB: LDA BKN
+        CMP BKCNT
+        BCS BKINC
+        LDA #0
+        STA SRCL
+        LDA #$40
+        STA SRCH
+        LDY #0
+BK1:    LDA (SRCL),Y
+        PHA
+        LDX BKN
+        LDA BKTAB,X
+        STA PORTB
+        PLA
+        STA (SRCL),Y
+        LDA #$FF
+        STA PORTB
+        INY
+        BNE BK1
+        INC SRCH
+        LDA SRCH
+        CMP #$80
+        BNE BK1
+; BKINC: XEX INIT pro prazdnou banku (jen posune pocitadlo)
+BKINC:  INC BKN
+        RTS
+; BKPV: A = cislo kombinace 0-31 -> A = hodnota PORTB (bity 2,3 a 5,6,7; bit 4 = 0 prepne CPU do banky)
+BKPV:   PHA
+        AND #$1C
+        ASL A
+        ASL A
+        ASL A
+        STA BKTV
+        PLA
+        AND #$03
+        ASL A
+        ASL A
+        ORA BKTV
+        ORA #$03
+        RTS
+; BKDET: XEX INIT. Najde banky (Compy Shop, Rambo, vetsi rozsireni): do kazde kombinace zapise
+; jeji cislo na $4000, pak cte zpet; banka patri kombinaci, jejiz cislo tam zustalo.
+BKDET:  LDA $4000
+        STA BKSAV
+        LDX #0
+BD1:    TXA
+        JSR BKPV
+        STA PORTB
+        STX $4000
+        INX
+        CPX #32
+        BNE BD1
+        LDA #$FF
+        STA PORTB
+        STA $4000
+        LDY #0
+        LDX #0
+BD2:    TXA
+        JSR BKPV
+        STA PORTB
+        LDA $4000
+        STA BKTC
+        LDA #$FF
+        STA PORTB
+        CPX BKTC
+        BNE BD3
+        TXA
+        JSR BKPV
+        STA BKTAB,Y
+        INY
+        CPY #16
+        BEQ BD4
+BD3:    INX
+        CPX #32
+        BNE BD2
+BD4:    STY BKCNT
+        LDA BKSAV
+        STA $4000
+        RTS
+; TXP32: 320 KB: ukazatel P = (banka*$4000 + offset)/4 -> banka = P>>12, okno $4000 + (P & $0FFF)*4
+TXP32:  LDA TXSH
+        AND #$0F
+        STA PWPH
+        LDA TXSL
+        ASL A
+        ROL PWPH
+        ASL A
+        ROL PWPH
+        STA PWPL
+        LDA PWPH
+        ORA #$40
+        STA PWPH
+        LDA TXSH
+        LSR A
+        LSR A
+        LSR A
+        LSR A
+        STA PWBK
+        RTS
+; MEMCK: 320 KB a malo bank -> hlaska a konec
+MEMCK:  LDA TXMODE
+        CMP #2
+        BNE MCX
+        LDA BKCNT
+        CMP NEEDBK
+        BCS MCX
+        LDA #<M_MEM
+        STA PTR
+        LDA #>M_MEM
+        STA PTRH
+        JSR PRSTR
+MCL:    JMP MCL
+MCX:    RTS
+M_MEM:  .BYTE "HRA POTREBUJE 320 KB PAMETI.",0
 M_ZADEJ: .BYTE "ZADEJ PRIKAZ: ",0
 M_PROMPT: .BYTE "> ",0
 M_EOL:  .BYTE $9B,0
