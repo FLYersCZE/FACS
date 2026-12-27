@@ -141,7 +141,7 @@ Tip: pojmenovávej příznaky podle předmětu a stavu (`dve0` zamčené, `dve1`
 
 Záložky **Vzít, Položit, Použít, Otevři, Zavři, Dej a Mluv** určují, co se stane, když hráč příkaz použije na předmět. Akce jsou seskupené podle předmětu. Ve Vzít, Položit a Dej jsou jen nositelné předměty.
 
-**Mluv** funguje stejně jako Dej, jen místo předmětu vybereš postavu. Postava je statický i nositelný předmět (strážce, papoušek). Hráč píše `MLUV STRAZ` nebo `MLUV SE STRAZI`. Když postava nemá žádnou akci, hra odpoví ODPOVEDI SE NEDOCKAS. Když postava v místnosti ani u hráče není, odpoví NIKDO TAKOVY TU NENI., a bez jména S KYM MAM MLUVIT? Hra přeskočí slovo SE a zkusí jméno i bez jednoho nebo dvou posledních písmen, takže STRAZI najde STRAZ. Tvary, které se mění víc (PAPOUSKEM), nepozná.
+**Mluv** funguje stejně jako Dej, jen místo předmětu vybereš postavu. Postava je statický i nositelný předmět (strážce, papoušek). Hráč píše `MLUV STRAZ` nebo `MLUV SE STRAZI`. Když postava nemá žádnou akci, hra odpoví ODPOVEDI SE NEDOCKAS. Když postava v místnosti ani u hráče není, odpoví NIKDO TAKOVY TU NENI., a bez jména S KYM MAM MLUVIT? Hra přeskočí slovo SE nebo S a zkusí jméno i bez jednoho nebo dvou posledních písmen a nakonec podle prvních 4 písmen, takže STRAZI najde STRAZ a PAPOUSKEM najde PAPOUSEK. Pozor jen na postavy, jejichž jména začínají stejnými 4 písmeny.
 
 Každá akce má:
 
@@ -178,6 +178,7 @@ Tlačítkem **+ Kód nebo heslo** přidáš novou kartu. V nadpisu karty je náz
 | Text, když je to správně | Co hra vypíše. Prázdné pole = SPRAVNE. |
 | Text, když je to špatně | Prázdné pole = SPATNY KOD., u hesla TO NENI SPRAVNE HESLO. |
 | Smrt při špatné odpovědi | Špatná odpověď hráče zabije: text, prázdný řádek, KONEC HRY a nová hra. |
+| Opakovat | Kód nebo heslo reaguje pokaždé a nikdy není vyřešené. Hodí se na vtipné odpovědi, které se mají opakovat. |
 | Vzniklé podmínky | Příznaky, které správná odpověď nastaví (stejné jako u akcí). |
 | Přesuny předmětů | Předměty, které správná odpověď přesune (stejné jako u akcí). |
 
@@ -186,7 +187,7 @@ Tlačítkem **+ Kód nebo heslo** přidáš novou kartu. V nadpisu karty je náz
 Jak se kódy chovají ve hře:
 
 - Háčky, čárky, velikost písmen a mezery navíc nevadí. Odpověď ale musí být celá, tady se nezkracuje na 3 písmena.
-- Vyřešený kód už znovu nereaguje a nezabíjí, hra odpoví TO UZ MAS ZA SEBOU. Po nové hře je zase nevyřešený.
+- Vyřešený kód už znovu nereaguje a nezabíjí, hra odpoví TO UZ MAS ZA SEBOU. Po nové hře je zase nevyřešený. Výjimka je kód nebo heslo se zaškrtnutým Opakovat.
 - Víc kódů v jedné místnosti: zkontrolují se všechny nevyřešené daného typu. Když nesedí žádný, platí špatný text a smrt z toho, který je v seznamu nejníž.
 - Když v místnosti žádný kód není, hra odpoví TADY NENI KAM ZADAT KOD., u hesla NIKDO TI NEODPOVEDEL.
 - Příkaz bez odpovědi: JAKY KOD?, u hesla CO MAM RICT?

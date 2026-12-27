@@ -137,7 +137,7 @@ Tip: name flags by item and state (`doo0` locked, `doo1` unlocked). Then it is c
 
 The **Take, Drop, Use, Open, Close, Give and Talk** tabs decide what happens when the player uses a command on an item. Actions are grouped by item. Take, Drop and Give list portable items only.
 
-**Talk** works like Give, but you choose a character instead of an item. A character is a fixed or a portable item (a guard, a parrot). The player types `TALK GUARD` or `TALK TO GUARD`. When the character has no action, the game answers YOU GET NO ANSWER. When the character is neither in the room nor carried, it answers THERE IS NOBODY LIKE THAT HERE., and without a name WHO SHALL I TALK TO?
+**Talk** works like Give, but you choose a character instead of an item. A character is a fixed or a portable item (a guard, a parrot). The player types `TALK GUARD` or `TALK TO GUARD`. When the character has no action, the game answers YOU GET NO ANSWER. When the character is neither in the room nor carried, it answers THERE IS NOBODY LIKE THAT HERE., and without a name WHO SHALL I TALK TO? The game skips the word TO or WITH, tries the name without its last one or two letters and finally by its first 4 letters, so GUARDS finds GUARD. Just watch out for characters whose names start with the same 4 letters.
 
 Every action has:
 
@@ -174,6 +174,7 @@ In the **Codes and passwords** tab you set a code or a password and the game che
 | Text when it is right | What the game prints. Empty = CORRECT. |
 | Text when it is wrong | Empty = WRONG CODE., for a password THAT IS NOT THE RIGHT PASSWORD. |
 | Death on a wrong answer | A wrong answer kills the player: the text, an empty line, GAME OVER and a new game. |
+| Repeat | The code or password reacts every time and is never solved. Handy for funny answers that should repeat. |
 | Resulting conditions | Flags the correct answer sets (same as in actions). |
 | Item moves | Items the correct answer moves (same as in actions). |
 
@@ -182,7 +183,7 @@ In the **Codes and passwords** tab you set a code or a password and the game che
 How codes behave in the game:
 
 - Case and extra spaces do not matter. The answer must be complete, it is not shortened to 3 letters.
-- A solved code does not react again and does not kill: the game answers YOU HAVE ALREADY DONE THAT. After a new game it is unsolved again.
+- A solved code does not react again and does not kill: the game answers YOU HAVE ALREADY DONE THAT. After a new game it is unsolved again. The exception is a code or password with Repeat ticked.
 - Several codes in one room: all unsolved ones of that type are checked. When none fits, the wrong text and death of the one lowest in the list apply.
 - When there is no code in the room, the game answers THERE IS NOWHERE TO ENTER A CODE HERE., for a password NOBODY ANSWERED YOU.
 - A command without an answer: WHAT CODE?, for a password WHAT SHALL I SAY?

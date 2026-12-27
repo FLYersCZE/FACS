@@ -132,6 +132,21 @@ R_CONDHI = $4904
 R_TEXTLO = $4905
 R_TEXTHI = $4906
 R_FLAG  = $4907
+; promenne kodu, hesel a MLUV mimo kod enginu (nastavuji se pred pouzitim)
+CTYPE = $AA00
+CLEN = $AA01
+CSP = $AA02
+CFOUND = $AA03
+CSOLV = $AA04
+CALR = $AA05
+CNOK = $AA06
+CI = $AA07
+CN = $AA08
+CLSTL = $AA09
+CLSTH = $AA0A
+FTSAV = $AA0B
+DDEAD = $AA0C
+CDBUF = $AA10
 
         .ORG $2000
 START:  LDA #1
@@ -997,10 +1012,14 @@ EC6:    JSR PRSTR
         LDA #32
         JSR PUTC
         LDA VERB
+        CMP #19
+        BEQ ECTK
         CMP #17
         BCS ECRAWN
         JSR FINDIT
-        CMP #255
+        JMP ECFD
+ECTK:   JSR FINDTALK
+ECFD:   CMP #255
         BEQ ECRAWN
         STA ITI
         JSR ITREC
@@ -1173,23 +1192,33 @@ PN2:    STX NOFF
         LDA VERB
         CMP #19
         BNE PNK
-        LDX NOFF
         LDY #0
+PT0:    LDA SEW,Y
+        BNE PT0A
+        RTS
+PT0A:   LDX NOFF
 PT1:    LDA SEW,Y
         BEQ PT2
         CPX LEN
-        BCS PNX
+        BCS PTN
         CMP INBUF,X
-        BNE PNX
+        BNE PTN
         INX
         INY
         JMP PT1
 PT2:    CPX LEN
-        BCS PNX
-        LDA INBUF,X
+        BCC PT3
+        JMP PK4
+PT3:    LDA INBUF,X
         CMP #32
-        BNE PNX
+        BNE PTN
         JMP PK3
+PTN:    LDA SEW,Y
+        BEQ PTN2
+        INY
+        JMP PTN
+PTN2:   INY
+        JMP PT0
 PNK:    CMP #17
         BNE PNX
         LDX NOFF
@@ -1221,7 +1250,7 @@ PK4:    STX NOFF
         SBC NOFF
         STA NLEN
 PNX:    RTS
-SEW:    .BYTE "SE",0
+SEW:    .BYTE "SE",0,"S",0,0
 KODW:   .BYTE "KOD",0
 
 ; PRSTR: vypíše řetězec z PTR (ukončený nulou) přes E:
@@ -1310,7 +1339,7 @@ TXCONV: LDA TXMODE
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$5D
+        CMP #$A8
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
@@ -2047,6 +2076,41 @@ FIHIT:  LDA ITI
 FINONE: LDA #255
         RTS
 
+; FINDTALK: jako FINDIT, ale u postavy zkusi i tvar bez 1-2 poslednich pismen a nakonec prvni 4 pismena
+FINDTALK: LDA NLEN
+        STA FTSAV
+        JSR FINDIT
+        CMP #255
+        BNE FTOK
+        LDA NLEN
+        CMP #4
+        BCC FTNO
+        DEC NLEN
+        JSR FINDIT
+        CMP #255
+        BNE FTOK
+        LDA NLEN
+        CMP #4
+        BCC FTNO
+        DEC NLEN
+        JSR FINDIT
+        CMP #255
+        BNE FTOK
+        LDA NLEN
+        CMP #5
+        BCC FTNO
+        LDA #4
+        STA NLEN
+        JSR FINDIT
+        CMP #255
+        BNE FTOK
+FTNO:   LDA #255
+FTOK:   PHA
+        LDA FTSAV
+        STA NLEN
+        PLA
+        RTS
+
 ; SETFLG2: druhý příznak pravidla (R2_FLAG2+NEWR), 255 = žádný
 SETFLG2: LDY #10
         LDA (RPL2),Y
@@ -2470,27 +2534,15 @@ USFOUND: TXA
         SEC
         SBC N2OFF
         STA N2LEN
-USONE:  JSR FINDIT
-        CMP #255
-        BNE USI1
-        LDA VERB
+USONE:  LDA VERB
         CMP #19
-        BNE USNH
-        LDA NLEN
-        CMP #4
-        BCC USNH
-        DEC NLEN
-        JSR FINDIT
-        CMP #255
+        BNE USO1
+        JSR FINDTALK
+        JMP USO2
+USO1:   JSR FINDIT
+USO2:   CMP #255
         BNE USI1
-        LDA NLEN
-        CMP #4
-        BCC USNH
-        DEC NLEN
-        JSR FINDIT
-        CMP #255
-        BNE USI1
-USNH:   JMP USNOHERE
+        JMP USNOHERE
 USI1:   STA I1
         LDA N2LEN
         BNE USI2
@@ -2571,8 +2623,8 @@ HELP:   LDA #<M_HELP1
         STA PTRH
         JSR PRSTR
         JMP NEWLINE
-M_HELP1: .BYTE "PRIKAZY: SEVER JIH VYCHOD ZAPAD",$9B,"NAHORU DOLU SITUACE INV",0
-M_HELP2: .BYTE "SEBER POLOZ POUZIJ POUZIJ X NA Y",$9B,"ZADEJ KOD X  REKNI X  MLUV X  POMOC",0
+M_HELP1: .BYTE "PRIKAZY: SEVER JIH VYCHOD ZAPAD NAHORU",$9B,"DOLU SITUACE INVENTAR SEBER POLOZ",0
+M_HELP2: .BYTE "PROZKOUMEJ POUZIJ (X NA Y) OTEVRI ZAVRI",$9B,"DEJ ZADEJ KOD X REKNI X MLUV X POMOC",0
 
 ; ROOMTEXT: CHOS = popis místnosti CUR (poslední platný další popisek, jinak základní)
 ROOMTEXT: JSR ROOMREC
@@ -2892,14 +2944,13 @@ ENDGAME: JSR PRSTR
         JSR LOOK
         JMP MAIN
 DBITS:  .BYTE 1,2,4,8,16,32
-DDEAD:  .BYTE 0
 M_WIN:  .BYTE "VYHRAL JSI!",0
 M_DEAD: .BYTE "KONEC HRY",0
 M_PRESS: .BYTE "STISKNI KLAVESU",0
 
 ; ---- KODY A HESLA: seznam na ($4014): pocet, pak zaznamy po 16 B
 ; 0 typ (1 kod, 2 heslo), 1 mistnost (255 kdekoli), 2 smrt pri spatne odpovedi, 3/4 podminky,
-; 5/6 text spravne, 7 priznak, 8/9 text spatne, 10 druhy priznak, 11/12 presuny, 13/14 odpoved (hlavni pamet)
+; 5/6 text spravne, 7 priznak, 8/9 text spatne, 10 druhy priznak, 11/12 presuny, 13/14 odpoved (hlavni pamet), 15 opakovat
 ; vyresene kody: $A920+i (nuluje CZERO pri startu a nove hre)
 CZERO:  LDX #0
         LDA #0
@@ -3079,9 +3130,13 @@ CB3:    JSR PRSTR
         JSR NEWLINE
         JMP DEATH
 CB4:    JMP NEWLINE
-CSUCC:  LDX CI
+CSUCC:  LDY #15
+        LDA (RPL2),Y
+        BNE CSU1
+        LDX CI
         LDA #1
         STA $A920,X
+CSU1:
         LDY #7
         LDA (RPL2),Y
         CMP #255
@@ -3128,18 +3183,6 @@ CM2:    LDA (SPTR),Y
         RTS
 CMNO:   LDA #0
         RTS
-CTYPE:  .BYTE 0
-CLEN:   .BYTE 0
-CSP:    .BYTE 0
-CFOUND: .BYTE 0
-CSOLV:  .BYTE 0
-CALR:   .BYTE 0
-CNOK:   .BYTE 0
-CI:     .BYTE 0
-CN:     .BYTE 0
-CLSTL:  .BYTE 0
-CLSTH:  .BYTE 0
-CDBUF:   .BYTE 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 M_CODEQ: .BYTE "JAKY KOD?",0
 M_SAYQ: .BYTE "CO MAM RICT?",0
 M_CBAD: .BYTE "SPATNY KOD.",0
