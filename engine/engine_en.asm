@@ -169,6 +169,7 @@ DKTH = $AA3A
 DKCUR = $AA3B
 DKSI = $AA3C
 DKSN = $AA3D
+TMODE = $AA3E
 
         .ORG $2000
 START:  LDA #1
@@ -256,6 +257,7 @@ BF1:    LDA ITI
 BFN:    INC ITI
         JMP BF1
 BFEND:  JSR SNAP
+        JSR TARM
         LDA $400E
         ORA $400F
         BEQ NOTIT
@@ -415,8 +417,9 @@ TK1:    LDA ITI
 TK1A:
         JSR ITREC
         JSR ISHERE
-        BEQ TKN
-        JSR SETNP
+        BNE TK1B
+        JMP TKN
+TK1B:   JSR SETNP
         JSR MATCH
         BNE TKHIT
         JSR SETBASE
@@ -458,6 +461,8 @@ TKDEFP: LDA #<M_TAKEN
         LDA #>M_TAKEN
         STA PTRH
         JSR PRSTR
+        JSR ITREC
+        JSR SETNP
         JSR SETPTRNAME
         JSR PRSTR
         LDA #<M_DOT
@@ -511,6 +516,8 @@ DDDEFP: LDA #<M_DROPPED
         LDA #>M_DROPPED
         STA PTRH
         JSR PRSTR
+        JSR ITREC
+        JSR SETNP
         JSR SETPTRNAME
         JSR PRSTR
         LDA #<M_DOT
@@ -2410,6 +2417,13 @@ DECL:   .BYTE $10,$E8,$64,$0A,$01
 DECH:   .BYTE $27,$03,$00,$00,$00
 ; TICK: po kazdem prikazu, kteremu hra rozumi: odpocty na ($4016) - pocet, pak zaznamy po 10 B
 ; 0 spousteci priznak, 1 pocet tahu, 2/3 podminky zastaveni, 4/5 text, 6 smrt, 7 vznikly priznak, 8 hlasit
+; TARM: na zacatku hry spusti odpocty, jejichz spousteci priznak uz plati (bez odecteni tahu)
+TARM:   LDA #1
+        STA TMODE
+        JSR TCK0
+        LDA #0
+        STA TMODE
+        RTS
 TICK:   LDA VERB
         BNE TCK0
         RTS
@@ -2457,7 +2471,10 @@ TL4:    LDY #1
         LDX TMI
         STA $AA40,X
         JMP TLNX
-TLRUN:  LDY #2
+TLRUN:  LDA TMODE
+        BEQ TLR1
+        JMP TLNX
+TLR1:   LDY #2
         LDA (RPL2),Y
         STA CDP
         INY
@@ -3342,6 +3359,7 @@ ENDGAME: JSR PRSTR
         LDX #$FF
         TXS
         JSR RESTOR
+        JSR TARM
         JSR CMOVE
         JSR CLRSCR
         JSR LOOK

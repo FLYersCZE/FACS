@@ -21,6 +21,7 @@ Novinky podle data, nejnovější nahoře. Rozklikni datum a uvidíš všechny v
 <details markdown="1">
 <summary>27. 12. 2026</summary>
 
+- **ver. 1.176 (EN 1.13):** hlášky VZAL JSI a POLOZIL JSI píšou název podle stavu (HORICI LOUC), odpočet spuštěný od začátku hry ubírá tah už prvním příkazem, export pro MADS obsahuje i postavy a odpočty.
 - **ver. 1.175 (EN 1.12):** Tma u místnosti, světlo z předmětů (viz [Místnosti a směry](#místnosti-a-směry)).
 - **ver. 1.174 (EN 1.11):** kapitola Novinky v návodu v editoru je zvýrazněná červeně.
 - **ver. 1.173 (EN 1.10):** kapitola Novinky v návodu.
@@ -276,7 +277,7 @@ V záložce **Odpočty** tlačítkem **+ Odpočet** nastavíš, že hráč má o
 
 <img src="docs/img/12_odpocty.png" alt="Odpočet Bomba v záložce Odpočty" width="380">
 
-Odpočet běžící od začátku hry: spouštěcí příznak nastav v záložce Podmínky jako nastavený na začátku hry. Odpočet pak začne po prvním příkazu hráče.
+Odpočet běžící od začátku hry: spouštěcí příznak nastav v záložce Podmínky jako nastavený na začátku hry. Odpočet pak běží od začátku: tah ubírá už první příkaz hráče.
 
 ## Seznam příkazů a vlastní slova
 

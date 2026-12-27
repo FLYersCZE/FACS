@@ -19,6 +19,7 @@ News by date, newest first. Open a date to see all versions from that day.
 <details markdown="1">
 <summary>27 December 2026</summary>
 
+- **ver. 1.13 (CZ 1.176):** the TAKEN and DROPPED messages use the name of the current state (BURNING TORCH), a countdown started at the beginning of the game takes a move with the first command, the MADS export includes characters and countdowns.
 - **ver. 1.12 (CZ 1.175):** Dark rooms, light from items (see [Rooms and exits](#rooms-and-exits)).
 - **ver. 1.11 (CZ 1.174):** the What's new chapter in the in-editor guide is highlighted in red.
 - **ver. 1.10 (CZ 1.173):** the What's new chapter in the guide.
@@ -274,7 +275,7 @@ In the **Countdowns** tab, **+ Countdown** sets that from a certain moment the p
 
 <img src="../docs/img/en/12_countdowns.png" alt="Countdown Bomb in the Countdowns tab" width="380">
 
-A countdown running from the start of the game: set its start flag as set at the start in the Conditions tab. The countdown then starts after the player's first command.
+A countdown running from the start of the game: set its start flag as set at the start in the Conditions tab. The countdown then runs from the start: the player's first command already takes a move.
 
 ## Command list and your own words
 
