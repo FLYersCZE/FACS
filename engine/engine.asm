@@ -492,7 +492,10 @@ LKNONM: JSR ROOMTEXT
         LDY #13
         LDA (RP),Y
         BEQ LKALIV
-        JMP DEATH
+        CMP #2
+        BNE LKDIE
+        JMP WIN
+LKDIE:  JMP DEATH
 LKALIV: LDA CHML
         STA CP2L
         LDA CHMH
@@ -1242,11 +1245,11 @@ TXCONV: LDA TXMODE
         LDA TXSH
         CMP #$20
         BCC TXPACK
-        CMP #$39
+        CMP #$3A
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$ED
+        CMP #$0D
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
@@ -2758,11 +2761,16 @@ RST3:    LDA STARTR
         STA CUR
         RTS
 ; DEATH: mistnost smrti - KONEC HRY, ceka na klavesu, nova hra od zacatku
+WIN:    LDA #<M_WIN
+        STA PTR
+        LDA #>M_WIN
+        STA PTRH
+        JMP ENDGAME
 DEATH:  LDA #<M_DEAD
         STA PTR
         LDA #>M_DEAD
         STA PTRH
-        JSR PRSTR
+ENDGAME: JSR PRSTR
         JSR NEWLINE
         LDA #<M_PRESS
         STA PTR
@@ -2778,6 +2786,7 @@ DEATH:  LDA #<M_DEAD
         JMP MAIN
 DBITS:  .BYTE 1,2,4,8,16,32
 DDEAD:  .BYTE 0
+M_WIN:  .BYTE "VYHRAL JSI!",0
 M_DEAD: .BYTE "KONEC HRY",0
 M_PRESS: .BYTE "STISKNI KLAVESU",0
 
