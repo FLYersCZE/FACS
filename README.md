@@ -21,6 +21,7 @@ Novinky podle data, nejnovější nahoře. Rozklikni datum a uvidíš všechny v
 <details markdown="1">
 <summary>27. 12. 2026</summary>
 
+- **ver. 1.177 (EN 1.14):** Smrt a Výhra u místnosti mají podmínky a vlastní text; oprava: po druhé smrti nebo výhře v jedné hře se předměty nevracely na původní místa.
 - **ver. 1.176 (EN 1.13):** hlášky VZAL JSI a POLOZIL JSI píšou název podle stavu (HORICI LOUC), odpočet spuštěný od začátku hry ubírá tah už prvním příkazem, export pro MADS obsahuje i postavy a odpočty.
 - **ver. 1.175 (EN 1.12):** Tma u místnosti, světlo z předmětů (viz [Místnosti a směry](#místnosti-a-směry)).
 - **ver. 1.174 (EN 1.11):** kapitola Novinky v návodu v editoru je zvýrazněná červeně.
@@ -122,8 +123,11 @@ Každá místnost má:
 - **Název:** vypíše se ve hře nad popisem (pokud je zapnuté Zobrazovat názvy místností).
 - **Popis místnosti (základní popisek):** text, který hráč uvidí, když do místnosti vejde nebo napíše SITUACE.
 - **+ Další popisek:** jiný text místnosti, který platí jen za určitých podmínek. Když podmínky platí, nahradí základní popis. Platí poslední popisek v seznamu, jehož podmínky jsou splněné. Další popisek může mít i **Přesuny předmětů** (třeba po rozsvícení se v místnosti objeví bedna).
-- **Smrt:** hráč po vstupu do místnosti zemře. Hra vypíše popis místnosti, prázdný řádek, KONEC HRY a STISKNI KLAVESU. Po stisku klávesy začne nová hra od začátku: hráč je ve startovní místnosti, předměty jsou na původních místech a podmínky jsou vynulované.
-- **Výhra:** hráč po vstupu do místnosti vyhraje. Do popisu místnosti napiš gratulaci. Hra ji vypíše, pod ni prázdný řádek, VYHRAL JSI! a STISKNI KLAVESU, a pak začne nová hra. Smrt a Výhra se vylučují: když zaškrtneš jednu, druhá se odškrtne.
+- **Smrt:** hráč po vstupu do místnosti zemře. Po zaškrtnutí se otevře panel s **podmínkami smrti** (+ Podmínka, musí platit všechny) a **textem smrti**. Smrt nastane, jen když podmínky platí, třeba „nemá u sebe MASKA“ v plynové jeskyni; jinak se místnost chová normálně. Bez podmínek nastane hned po vstupu. Hra vypíše popis místnosti, prázdný řádek, text smrti (je-li vyplněný) s prázdným řádkem, KONEC HRY, počet tahů a STISKNI KLAVESU. Po stisku klávesy začne nová hra od začátku: hráč je ve startovní místnosti, předměty jsou na původních místech a podmínky jsou vynulované.
+- **Výhra:** hráč po vstupu do místnosti vyhraje. Panel má **podmínky výhry** (třeba „má u sebe POKLAD“) a **text výhry** s gratulací. Výhra nastane, jen když podmínky platí; bez podmínek hned po vstupu. Hra vypíše popis místnosti, prázdný řádek, text výhry s prázdným řádkem, VYHRAL JSI!, počet tahů a STISKNI KLAVESU, a pak začne nová hra. Smrt a Výhra se vylučují: když zaškrtneš jednu, druhá se odškrtne.
+
+  <img src="docs/img/14_vyhra.png" alt="Výhra s podmínkou POKLAD a textem výhry" width="380">
+
 - **Tma:** v místnosti je tma a bez světla hráč nic nevidí. Po zaškrtnutí se otevře panel:
   - **Popis ve tmě:** co hra vypíše místo popisu, třeba „JE TU TMA, CITIS VLHKY VZDUCH.“. Když ho nevyplníš, vypíše JE TU TMA.
   - **Ve tmě vypsat:** Popis, Stojí zde, Vidíš zde, Můžeš jít. Co nezaškrtneš, to se ve tmě nevypíše. Třeba jen Můžeš jít: hráč uvidí text tmy a směry.

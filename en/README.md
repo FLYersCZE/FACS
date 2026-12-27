@@ -19,6 +19,7 @@ News by date, newest first. Open a date to see all versions from that day.
 <details markdown="1">
 <summary>27 December 2026</summary>
 
+- **ver. 1.14 (CZ 1.177):** Death and Win in a room have conditions and their own text; fix: after the second death or win items did not return to their places.
 - **ver. 1.13 (CZ 1.176):** the TAKEN and DROPPED messages use the name of the current state (BURNING TORCH), a countdown started at the beginning of the game takes a move with the first command, the MADS export includes characters and countdowns.
 - **ver. 1.12 (CZ 1.175):** Dark rooms, light from items (see [Rooms and exits](#rooms-and-exits)).
 - **ver. 1.11 (CZ 1.174):** the What's new chapter in the in-editor guide is highlighted in red.
@@ -120,8 +121,11 @@ Every room has:
 - **Name:** printed in the game above the description (if Show room names is on).
 - **Room description (basic description):** the text the player sees on entering the room or typing LOOK.
 - **+ Another description:** a different room text that applies only under certain conditions. When its conditions are met, it replaces the basic description. The last description in the list whose conditions are met wins. Another description can also have **Item moves** (e.g. a crate appears once the light is on).
-- **Death:** the player dies on entering the room. The game prints the room description, an empty line, GAME OVER and PRESS A KEY. After a key press a new game starts from the beginning: the player is in the start room, items are back in place and conditions are reset.
-- **Win:** the player wins on entering the room. Write a congratulation into the room description. The game prints it, then an empty line, YOU WIN! and PRESS A KEY, and a new game starts. Death and Win exclude each other: ticking one unticks the other.
+- **Death:** the player dies on entering the room. Ticking it opens a panel with **death conditions** (+ Condition, all must hold) and a **death text**. Death happens only when the conditions hold, e.g. "does not carry MASK" in a gas cave; otherwise the room behaves normally. Without conditions it happens right on entering. The game prints the room description, an empty line, the death text (if filled in) with an empty line, GAME OVER, the number of moves and PRESS A KEY. After a key press a new game starts from the beginning: the player is in the start room, items are back in place and conditions are reset.
+- **Win:** the player wins on entering the room. The panel has **win conditions** (e.g. "carries TREASURE") and a **win text** with the congratulation. The win happens only when the conditions hold; without conditions right on entering. The game prints the room description, an empty line, the win text with an empty line, YOU WIN!, the number of moves and PRESS A KEY, and a new game starts. Death and Win exclude each other: ticking one unticks the other.
+
+  <img src="../docs/img/en/14_win.png" alt="Win with the TREASURE condition and a win text" width="380">
+
 - **Dark:** the room is dark and without light the player sees nothing. Ticking it opens a panel:
   - **Description in the dark:** what the game prints instead of the description, e.g. "IT IS DARK, YOU FEEL DAMP AIR.". If you leave it empty, it prints IT IS DARK HERE.
   - **Show in the dark:** Description, Standing here, You see, Exits. Whatever you leave unticked is not printed in the dark. For example only Exits: the player sees the dark text and the exits.

@@ -572,6 +572,30 @@ LKBL:   JSR NEWLINE
         LDY #13
         LDA (RP),Y
         BEQ LKALIV
+; smrt/vyhra jen kdyz plati podminky (+42/43), pak jeji text (+44/45)
+        LDY #42
+        LDA (RP),Y
+        STA CDP
+        INY
+        LDA (RP),Y
+        STA CDPH
+        JSR CONDOK
+        BEQ LKALIV
+        JSR ROOMREC
+        LDY #44
+        LDA (RP),Y
+        STA PTR
+        INY
+        LDA (RP),Y
+        STA PTRH
+        ORA PTR
+        BEQ LKEN
+        JSR PRSTR
+        JSR NEWLINE
+        JSR NEWLINE
+LKEN:   JSR ROOMREC
+        LDY #13
+        LDA (RP),Y
         CMP #2
         BNE LKDIE
         JMP WIN
@@ -1753,11 +1777,15 @@ CLRSCR: LDX #39
 CLR1:   STA $A000,X
         DEX
         BPL CLR1
-        LDA #$E0
+; okno $A3E0-$A7FF: 32 B a pak 4 stranky od $A400 (zaloha hry od $A800 zustane)
+        LDX #31
+CLR0:   STA $A3E0,X
+        DEX
+        BPL CLR0
         STA SRCL
-        LDA #$A3
+        LDA #$A4
         STA SRCH
-        LDX #5
+        LDX #4
 CLR2:   LDY #0
         LDA #0
 CLR3:   STA (SRCL),Y
