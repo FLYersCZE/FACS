@@ -21,6 +21,7 @@ Novinky podle data, nejnovější nahoře. Rozklikni datum a uvidíš všechny v
 <details markdown="1">
 <summary>27. 12. 2026</summary>
 
+- **ver. 1.178 (EN 1.15):** oprava: Načíst teď načte i stejný soubor vybraný podruhé po sobě.
 - **ver. 1.177 (EN 1.14):** Smrt a Výhra u místnosti mají podmínky a vlastní text; oprava: po druhé smrti nebo výhře v jedné hře se předměty nevracely na původní místa.
 - **ver. 1.176 (EN 1.13):** hlášky VZAL JSI a POLOZIL JSI píšou název podle stavu (HORICI LOUC), odpočet spuštěný od začátku hry ubírá tah už prvním příkazem, export pro MADS obsahuje i postavy a odpočty.
 - **ver. 1.175 (EN 1.12):** Tma u místnosti, světlo z předmětů (viz [Místnosti a směry](#místnosti-a-směry)).

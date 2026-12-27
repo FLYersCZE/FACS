@@ -19,6 +19,7 @@ News by date, newest first. Open a date to see all versions from that day.
 <details markdown="1">
 <summary>27 December 2026</summary>
 
+- **ver. 1.15 (CZ 1.178):** fix: Load now loads the same file even when chosen twice in a row.
 - **ver. 1.14 (CZ 1.177):** Death and Win in a room have conditions and their own text; fix: after the second death or win items did not return to their places.
 - **ver. 1.13 (CZ 1.176):** the TAKEN and DROPPED messages use the name of the current state (BURNING TORCH), a countdown started at the beginning of the game takes a move with the first command, the MADS export includes characters and countdowns.
 - **ver. 1.12 (CZ 1.175):** Dark rooms, light from items (see [Rooms and exits](#rooms-and-exits)).
