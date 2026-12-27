@@ -21,6 +21,7 @@ Novinky podle data, nejnovější nahoře. Rozklikni datum a uvidíš všechny v
 <details markdown="1">
 <summary>27. 12. 2026</summary>
 
+- **ver. 1.174 (EN 1.11):** kapitola Novinky v návodu v editoru je zvýrazněná červeně.
 - **ver. 1.173 (EN 1.10):** kapitola Novinky v návodu.
 - **ver. 1.172 (EN 1.09):** záložka [Postavy](#postavy) (řádek STOJI ZDE, postava ve více místnostech, pohyblivé postavy), záložka [Odpočty a počítání tahů](#odpočty-a-počítání-tahů) (omezený počet tahů po spuštění, příkaz TAHY, počet tahů na konci hry), engine ve dvou částech a víc místa pro další funkce.
 - **ver. 1.171 (EN 1.08):** POMOC ve hře ukazuje všechny příkazy, MLUV pozná i MLUV S PAPOUSKEM a opakuje plné jméno, u kódů a hesel volba Opakovat, export pro MADS doplněný o nové funkce.

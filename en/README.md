@@ -19,6 +19,7 @@ News by date, newest first. Open a date to see all versions from that day.
 <details markdown="1">
 <summary>27 December 2026</summary>
 
+- **ver. 1.11 (CZ 1.174):** the What's new chapter in the in-editor guide is highlighted in red.
 - **ver. 1.10 (CZ 1.173):** the What's new chapter in the guide.
 - **ver. 1.09 (CZ 1.172):** the [Characters](#characters) tab (STANDING HERE line, a character in several rooms, moving characters), the [Countdowns and move counting](#countdowns-and-move-counting) tab (a limited number of moves once started, the MOVES command, the number of moves at the end of the game), the engine in two parts with more room for new features.
 - **ver. 1.08 (CZ 1.171):** TALK understands TALK WITH PARROT and other name forms and repeats the full name, the Repeat option for codes and passwords, the MADS export covers the new features.
