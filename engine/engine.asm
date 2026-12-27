@@ -298,7 +298,11 @@ DOMOVE: LDA VERB
         JSR PRSTR
         JMP NEWLINE
 DM0:    STA NEWR
+        LDY #14
+        LDA (RP),Y
         LDX DIRX
+        AND DBITS,X
+        STA DDEAD
         JSR XCREC
         LDY #0
         LDA (XCP),Y
@@ -321,7 +325,12 @@ DM0:    STA NEWR
         LDA #>M_LOCKED
         STA PTRH
 DM2:    JSR PRSTR
-        JMP NEWLINE
+        LDA DDEAD
+        BEQ DM3
+        JSR NEWLINE
+        JSR NEWLINE
+        JMP DEATH
+DM3:    JMP NEWLINE
 DM1:    LDA NEWR
         STA CUR
         JMP LOOK
@@ -1237,7 +1246,7 @@ TXCONV: LDA TXMODE
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$CE
+        CMP #$ED
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
@@ -2767,6 +2776,8 @@ DEATH:  LDA #<M_DEAD
         JSR CLRSCR
         JSR LOOK
         JMP MAIN
+DBITS:  .BYTE 1,2,4,8,16,32
+DDEAD:  .BYTE 0
 M_DEAD: .BYTE "KONEC HRY",0
 M_PRESS: .BYTE "STISKNI KLAVESU",0
 
