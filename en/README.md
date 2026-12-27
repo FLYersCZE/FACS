@@ -12,24 +12,52 @@ The editor keeps your game in the browser as you work. When you close it and ope
 
 Czech version: [flyerscze.github.io/FACS](https://flyerscze.github.io/FACS/)
 
+## What's new
+
+News by date, newest first. Open a date to see all versions from that day.
+
+<details markdown="1">
+<summary>27 December 2026</summary>
+
+- **ver. 1.10 (CZ 1.173):** the What's new chapter in the guide.
+- **ver. 1.09 (CZ 1.172):** the [Characters](#characters) tab (STANDING HERE line, a character in several rooms, moving characters), the [Countdowns and move counting](#countdowns-and-move-counting) tab (a limited number of moves once started, the MOVES command, the number of moves at the end of the game), the engine in two parts with more room for new features.
+- **ver. 1.08 (CZ 1.171):** TALK understands TALK WITH PARROT and other name forms and repeats the full name, the Repeat option for codes and passwords, the MADS export covers the new features.
+- **ver. 1.07 (CZ 1.170):** the Talk tab: TALK GUARD or TALK TO GUARD (see [Command actions](#command-actions-and-item-moves)).
+- **ver. 1.06 (CZ 1.169):** the [Codes and passwords](#codes-and-passwords) tab: ENTER CODE 2741 and SAY SESAME, death on a wrong answer.
+- **ver. 1.05 (CZ 1.168):** Win in a room (see [Rooms and exits](#rooms-and-exits)).
+- **ver. 1.04 (CZ 1.167):** death on an exit when its condition fails.
+- **ver. 1.03 (CZ 1.166):** Death in a room, a new game starts after the game ends.
+
+</details>
+
+<details markdown="1">
+<summary>12 December 2026</summary>
+
+- **ver. 1.02:** the test game understands English directions only.
+- **ver. 1.01:** flags for switching between the Czech and English version.
+- **ver. 1.00:** the first English version of FACS (editor, engine and guide); both versions in one file FACS.html.
+
+</details>
+
 ## Contents
 
-1. [The program](#the-program)
-2. [Saving and game management](#saving-and-game-management)
-3. [Adventure settings and title screen](#adventure-settings-and-title-screen)
-4. [Rooms and exits](#rooms-and-exits)
-5. [Items](#items)
-6. [Characters](#characters)
-7. [Conditions (flags)](#conditions-flags)
-8. [Command actions and item moves](#command-actions-and-item-moves)
-9. [Codes and passwords](#codes-and-passwords)
-10. [Countdowns and move counting](#countdowns-and-move-counting)
-11. [Command list and your own words](#command-list-and-your-own-words)
-12. [Testing and XEX export](#testing-and-xex-export)
-13. [How the game looks on the Atari](#how-the-game-looks-on-the-atari)
-14. [Example: the locked door](#example-the-locked-door)
-15. [Tips](#tips)
-16. [Files in the repository](#files-in-the-repository)
+1. [What's new](#whats-new)
+2. [The program](#the-program)
+3. [Saving and game management](#saving-and-game-management)
+4. [Adventure settings and title screen](#adventure-settings-and-title-screen)
+5. [Rooms and exits](#rooms-and-exits)
+6. [Items](#items)
+7. [Characters](#characters)
+8. [Conditions (flags)](#conditions-flags)
+9. [Command actions and item moves](#command-actions-and-item-moves)
+10. [Codes and passwords](#codes-and-passwords)
+11. [Countdowns and move counting](#countdowns-and-move-counting)
+12. [Command list and your own words](#command-list-and-your-own-words)
+13. [Testing and XEX export](#testing-and-xex-export)
+14. [How the game looks on the Atari](#how-the-game-looks-on-the-atari)
+15. [Example: the locked door](#example-the-locked-door)
+16. [Tips](#tips)
+17. [Files in the repository](#files-in-the-repository)
 
 ## The program
 

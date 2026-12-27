@@ -14,24 +14,50 @@ FACS má i anglickou verzi pro textovky v angličtině: [flyerscze.github.io/FAC
 
 Obě verze v jednom souboru jsou na [flyerscze.github.io/FACS/FACS.html](https://flyerscze.github.io/FACS/FACS.html). Jazyk se přepíná vlaječkami bez internetu a soubor si pamatuje naposledy zvolený jazyk. Česká a anglická rozpracovaná hra se ukládají zvlášť a nepomíchají se.
 
+## Novinky
+
+Novinky podle data, nejnovější nahoře. Rozklikni datum a uvidíš všechny verze z toho dne.
+
+<details markdown="1">
+<summary>27. 12. 2026</summary>
+
+- **ver. 1.173 (EN 1.10):** kapitola Novinky v návodu.
+- **ver. 1.172 (EN 1.09):** záložka [Postavy](#postavy) (řádek STOJI ZDE, postava ve více místnostech, pohyblivé postavy), záložka [Odpočty a počítání tahů](#odpočty-a-počítání-tahů) (omezený počet tahů po spuštění, příkaz TAHY, počet tahů na konci hry), engine ve dvou částech a víc místa pro další funkce.
+- **ver. 1.171 (EN 1.08):** POMOC ve hře ukazuje všechny příkazy, MLUV pozná i MLUV S PAPOUSKEM a opakuje plné jméno, u kódů a hesel volba Opakovat, export pro MADS doplněný o nové funkce.
+- **ver. 1.170 (EN 1.07):** záložka Mluv: MLUV STRAZ nebo MLUV SE STRAZI (viz [Akce u příkazů](#akce-u-příkazů-a-přesuny-předmětů)).
+- **ver. 1.169 (EN 1.06):** záložka [Kódy a hesla](#kódy-a-hesla): ZADEJ KOD 2741 a REKNI SEZAM, smrt při špatné odpovědi.
+- **ver. 1.168 (EN 1.05):** Výhra u místnosti (viz [Místnosti a směry](#místnosti-a-směry)).
+- **ver. 1.167 (EN 1.04):** smrt u směru, když podmínka neplatí.
+- **ver. 1.166 (EN 1.03):** Smrt u místnosti, po konci hry začne nová hra od začátku.
+
+</details>
+
+<details markdown="1">
+<summary>12. 12. 2026</summary>
+
+- **ver. 1.165 (EN 1.00–1.02):** anglická verze FACS, vlaječky pro přepínání jazyka, obě verze v jednom souboru FACS.html.
+
+</details>
+
 ## Obsah
 
-1. [Popis programu](#popis-programu)
-2. [Ukládání a správa hry](#ukládání-a-správa-hry)
-3. [Nastavení textovky a úvodní obrazovka](#nastavení-textovky-a-úvodní-obrazovka)
-4. [Místnosti a směry](#místnosti-a-směry)
-5. [Předměty](#předměty)
-6. [Postavy](#postavy)
-7. [Podmínky (příznaky)](#podmínky-příznaky)
-8. [Akce u příkazů a přesuny předmětů](#akce-u-příkazů-a-přesuny-předmětů)
-9. [Kódy a hesla](#kódy-a-hesla)
-10. [Odpočty a počítání tahů](#odpočty-a-počítání-tahů)
-11. [Seznam příkazů a vlastní slova](#seznam-příkazů-a-vlastní-slova)
-12. [Vyzkoušení a export do XEX](#vyzkoušení-a-export-do-xex)
-13. [Jak hra vypadá na Atari](#jak-hra-vypadá-na-atari)
-14. [Příklad: zamčené dveře](#příklad-zamčené-dveře)
-15. [Tipy](#tipy)
-16. [Soubory v repozitáři](#soubory-v-repozitáři)
+1. [Novinky](#novinky)
+2. [Popis programu](#popis-programu)
+3. [Ukládání a správa hry](#ukládání-a-správa-hry)
+4. [Nastavení textovky a úvodní obrazovka](#nastavení-textovky-a-úvodní-obrazovka)
+5. [Místnosti a směry](#místnosti-a-směry)
+6. [Předměty](#předměty)
+7. [Postavy](#postavy)
+8. [Podmínky (příznaky)](#podmínky-příznaky)
+9. [Akce u příkazů a přesuny předmětů](#akce-u-příkazů-a-přesuny-předmětů)
+10. [Kódy a hesla](#kódy-a-hesla)
+11. [Odpočty a počítání tahů](#odpočty-a-počítání-tahů)
+12. [Seznam příkazů a vlastní slova](#seznam-příkazů-a-vlastní-slova)
+13. [Vyzkoušení a export do XEX](#vyzkoušení-a-export-do-xex)
+14. [Jak hra vypadá na Atari](#jak-hra-vypadá-na-atari)
+15. [Příklad: zamčené dveře](#příklad-zamčené-dveře)
+16. [Tipy](#tipy)
+17. [Soubory v repozitáři](#soubory-v-repozitáři)
 
 ## Popis programu
 
