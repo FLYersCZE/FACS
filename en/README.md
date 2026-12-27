@@ -35,7 +35,7 @@ At the top is the **Adventure title**. Saved and exported files are named after 
 
 Below it are three blue drop-down menus: **Adventure settings**, **Saving and game management** and **Title screen**.
 
-Under the line are the tabs where you build the game: **Rooms, Items, Conditions**, the commands **Take, Drop, Use, Open, Close, Give**, then **Codes and passwords**, **Command list** and finally **Play**.
+Under the line are the tabs where you build the game: **Rooms, Items, Conditions**, the commands **Take, Drop, Use, Open, Close, Give, Talk**, then **Codes and passwords**, **Command list** and finally **Play**.
 
 <img src="../docs/img/en/01_main.png" alt="Top of the editor" width="380">
 
@@ -135,7 +135,9 @@ Tip: name flags by item and state (`doo0` locked, `doo1` unlocked). Then it is c
 
 ## Command actions and item moves
 
-The **Take, Drop, Use, Open, Close and Give** tabs decide what happens when the player uses a command on an item. Actions are grouped by item. Take, Drop and Give list portable items only.
+The **Take, Drop, Use, Open, Close, Give and Talk** tabs decide what happens when the player uses a command on an item. Actions are grouped by item. Take, Drop and Give list portable items only.
+
+**Talk** works like Give, but you choose a character instead of an item. A character is a fixed or a portable item (a guard, a parrot). The player types `TALK GUARD` or `TALK TO GUARD`. When the character has no action, the game answers YOU GET NO ANSWER. When the character is neither in the room nor carried, it answers THERE IS NOBODY LIKE THAT HERE., and without a name WHO SHALL I TALK TO?
 
 Every action has:
 
@@ -203,6 +205,7 @@ The **Command list** tab shows every command the game understands. Each one is a
 | HELP | |
 | ENTER CODE | ENTER |
 | SAY | |
+| TALK | |
 
 When you open a command, you get five "another word" fields. Type one word in each, e.g. `HAND` and `OFFER` for GIVE, or `WAIT` for LOOK. Such a word does exactly the same as the main command.
 

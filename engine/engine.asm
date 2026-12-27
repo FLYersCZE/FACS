@@ -278,7 +278,10 @@ DSP6:   CMP #12
 DSP7:   CMP #13
         BNE DSP7A
         JMP DOPROZ
-DSP7A:  CMP #17
+DSP7A:  CMP #19
+        BNE DSP7B
+        JMP USE
+DSP7B:  CMP #17
         BCC DSP8
         JMP DOCODE
 DSP8:   JMP DODROP
@@ -1021,7 +1024,7 @@ ECN1:   LDA GLI
 ECEND:  LDA #155
         JMP PUTC
 VNAMES: .BYTE "SEVER",0,"JIH",0,"VYCHOD",0,"ZAPAD",0,"NAHORU",0,"DOLU",0,"SITUACE",0,"INVENTAR",0
-        .BYTE "SEBER",0,"POLOZ",0,"POUZIJ",0,"POMOC",0,"PROZKOUMEJ",0,"OTEVRI",0,"ZAVRI",0,"DEJ",0,"ZADEJ KOD",0,"REKNI",0
+        .BYTE "SEBER",0,"POLOZ",0,"POUZIJ",0,"POMOC",0,"PROZKOUMEJ",0,"OTEVRI",0,"ZAVRI",0,"DEJ",0,"ZADEJ KOD",0,"REKNI",0,"MLUV",0
 
 ; INDRAW: spodní řádek příkazů: "ZADEJ PRIKAZ: " + text + kurzor
 INDRAW: LDX #0
@@ -1168,7 +1171,26 @@ PN2:    STX NOFF
         SBC NOFF
         STA NLEN
         LDA VERB
-        CMP #17
+        CMP #19
+        BNE PNK
+        LDX NOFF
+        LDY #0
+PT1:    LDA SEW,Y
+        BEQ PT2
+        CPX LEN
+        BCS PNX
+        CMP INBUF,X
+        BNE PNX
+        INX
+        INY
+        JMP PT1
+PT2:    CPX LEN
+        BCS PNX
+        LDA INBUF,X
+        CMP #32
+        BNE PNX
+        JMP PK3
+PNK:    CMP #17
         BNE PNX
         LDX NOFF
         LDY #0
@@ -1199,6 +1221,7 @@ PK4:    STX NOFF
         SBC NOFF
         STA NLEN
 PNX:    RTS
+SEW:    .BYTE "SE",0
 KODW:   .BYTE "KOD",0
 
 ; PRSTR: vypíše řetězec z PTR (ukončený nulou) přes E:
@@ -1283,11 +1306,11 @@ TXCONV: LDA TXMODE
         LDA TXSH
         CMP #$20
         BCC TXPACK
-        CMP #$3D
+        CMP #$3E
         BCC TXDIR
         BNE TXPACK
         LDA TXSL
-        CMP #$77
+        CMP #$5D
         BCS TXPACK
 TXDIR:  LDA TXSL
         STA PWPL
@@ -1844,7 +1867,7 @@ NEWLINE: LDA #<M_EOL
 VTAB:   .BYTE "S",0,1,"SEVER",0,1,"J",0,2,"JIH",0,2,"V",0,3,"VYCHOD",0,3
         .BYTE "Z",0,4,"ZAPAD",0,4,"N",0,5,"NAHORU",0,5,"D",0,6,"DOLU",0,6
         .BYTE "SITUACE",0,7,"I",0,8,"INVENTAR",0,8,"BATOH",0,8
-        .BYTE "SEBER",0,9,"VEZMI",0,9,"POLOZ",0,10,"POUZIJ",0,11,"POMOC",0,12,"HELP",0,12,"PROZKOUMEJ",0,13,"X",0,13,"OTEVRI",0,14,"OTEVRIT",0,14,"ZAVRI",0,15,"ZAVRIT",0,15,"DEJ",0,16,"DAT",0,16,"ZADEJ",0,17,"REKNI",0,18,0
+        .BYTE "SEBER",0,9,"VEZMI",0,9,"POLOZ",0,10,"POUZIJ",0,11,"POMOC",0,12,"HELP",0,12,"PROZKOUMEJ",0,13,"X",0,13,"OTEVRI",0,14,"OTEVRIT",0,14,"ZAVRI",0,15,"ZAVRIT",0,15,"DEJ",0,16,"DAT",0,16,"ZADEJ",0,17,"REKNI",0,18,"MLUV",0,19,0
 
 M_PROMPT: .BYTE "> ",0
 M_EOL:  .BYTE $9B,0
@@ -2357,7 +2380,14 @@ MNB:    CMP #15
         LDA #>M_CLOSEWHAT
         STA PTRH
         JMP PRSTR
-MNC:    LDA #<M_GIVEWHAT
+MNC:    CMP #19
+        BNE MNC2
+        LDA #<M_TALKWHAT
+        STA PTR
+        LDA #>M_TALKWHAT
+        STA PTRH
+        JMP PRSTR
+MNC2:   LDA #<M_GIVEWHAT
         STA PTR
         LDA #>M_GIVEWHAT
         STA PTRH
@@ -2384,7 +2414,14 @@ MDC:    CMP #16
         LDA #>M_NOGIVE
         STA PTRH
         JMP PRSTR
-MDD:    LDA #<M_NOTHAPP
+MDD:    CMP #19
+        BNE MDD2
+        LDA #<M_NOTALK
+        STA PTR
+        LDA #>M_NOTALK
+        STA PTRH
+        JMP PRSTR
+MDD2:   LDA #<M_NOTHAPP
         STA PTR
         LDA #>M_NOTHAPP
         STA PTRH
@@ -2436,7 +2473,24 @@ USFOUND: TXA
 USONE:  JSR FINDIT
         CMP #255
         BNE USI1
-        JMP USNOHERE
+        LDA VERB
+        CMP #19
+        BNE USNH
+        LDA NLEN
+        CMP #4
+        BCC USNH
+        DEC NLEN
+        JSR FINDIT
+        CMP #255
+        BNE USI1
+        LDA NLEN
+        CMP #4
+        BCC USNH
+        DEC NLEN
+        JSR FINDIT
+        CMP #255
+        BNE USI1
+USNH:   JMP USNOHERE
 USI1:   STA I1
         LDA N2LEN
         BNE USI2
@@ -2475,10 +2529,19 @@ USTXT:  JSR RMOVE
         JMP NEWLINE
 USP:    JSR PRSTR
         JMP NEWLINE
-USNOHERE: LDA #<M_NOHERE
+USNOHERE: LDA VERB
+        CMP #19
+        BNE USNH2
+        LDA #<M_NOONE
+        STA PTR
+        LDA #>M_NOONE
+        STA PTRH
+        JMP USNH3
+USNH2:  LDA #<M_NOHERE
         STA PTR
         LDA #>M_NOHERE
         STA PTRH
+USNH3:
         JSR PRSTR
         JMP NEWLINE
 
@@ -2490,6 +2553,10 @@ M_GIVEWHAT: .BYTE "CO MAM DAT?",0
 M_NOOPEN: .BYTE "NEJDE TO OTEVRIT.",0
 M_NOCLOSE: .BYTE "NEJDE TO ZAVRIT.",0
 M_NOGIVE: .BYTE "NEMAS KOMU TO DAT.",0
+
+M_TALKWHAT: .BYTE "S KYM MAM MLUVIT?",0
+M_NOONE: .BYTE "NIKDO TAKOVY TU NENI.",0
+M_NOTALK: .BYTE "ODPOVEDI SE NEDOCKAS.",0
 
 ; HELP: seznam příkazů
 HELP:   LDA #<M_HELP1
@@ -2505,7 +2572,7 @@ HELP:   LDA #<M_HELP1
         JSR PRSTR
         JMP NEWLINE
 M_HELP1: .BYTE "PRIKAZY: SEVER JIH VYCHOD ZAPAD",$9B,"NAHORU DOLU SITUACE INV",0
-M_HELP2: .BYTE "SEBER POLOZ POUZIJ POUZIJ X NA Y",$9B,"ZADEJ KOD X  REKNI X  POMOC",0
+M_HELP2: .BYTE "SEBER POLOZ POUZIJ POUZIJ X NA Y",$9B,"ZADEJ KOD X  REKNI X  MLUV X  POMOC",0
 
 ; ROOMTEXT: CHOS = popis místnosti CUR (poslední platný další popisek, jinak základní)
 ROOMTEXT: JSR ROOMREC
@@ -2763,7 +2830,7 @@ PD3:    JMP PRSTR
 SNAP:   JSR CZERO
         LDY #31
 SNP1:    LDA (FLGL),Y
-        STA $3F00,Y
+        STA $A900,Y
         DEY
         BPL SNP1
         LDA #0
@@ -2775,13 +2842,13 @@ SNP2:    LDA ITI
         LDY #0
         LDA (IR),Y
         LDX ITI
-        STA $3E00,X
+        STA $A800,X
         INC ITI
         JMP SNP2
 SNP3:    RTS
 RESTOR: JSR CZERO
         LDY #31
-RST1:    LDA $3F00,Y
+RST1:    LDA $A900,Y
         STA (FLGL),Y
         DEY
         BPL RST1
@@ -2792,7 +2859,7 @@ RST2:    LDA ITI
         BCS RST3
         JSR ITREC
         LDX ITI
-        LDA $3E00,X
+        LDA $A800,X
         LDY #0
         STA (IR),Y
         INC ITI
@@ -2833,10 +2900,10 @@ M_PRESS: .BYTE "STISKNI KLAVESU",0
 ; ---- KODY A HESLA: seznam na ($4014): pocet, pak zaznamy po 16 B
 ; 0 typ (1 kod, 2 heslo), 1 mistnost (255 kdekoli), 2 smrt pri spatne odpovedi, 3/4 podminky,
 ; 5/6 text spravne, 7 priznak, 8/9 text spatne, 10 druhy priznak, 11/12 presuny, 13/14 odpoved (hlavni pamet)
-; vyresene kody: $3F20+i (nuluje CZERO pri startu a nove hre)
+; vyresene kody: $A920+i (nuluje CZERO pri startu a nove hre)
 CZERO:  LDX #0
         LDA #0
-CZ1:    STA $3F20,X
+CZ1:    STA $A920,X
         INX
         CPX #224
         BNE CZ1
@@ -2924,7 +2991,7 @@ CL1A:   LDY #0
         CMP CUR
         BNE CLNX
 CL2:    LDX CI
-        LDA $3F20,X
+        LDA $A920,X
         BEQ CL3
         LDA #1
         STA CSOLV
@@ -3014,7 +3081,7 @@ CB3:    JSR PRSTR
 CB4:    JMP NEWLINE
 CSUCC:  LDX CI
         LDA #1
-        STA $3F20,X
+        STA $A920,X
         LDY #7
         LDA (RPL2),Y
         CMP #255

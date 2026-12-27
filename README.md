@@ -39,7 +39,7 @@ Pod ním jsou tři modrá zavírací menu: **Nastavení textovky**, **Ukládán�
 
 Pod logem vlevo jsou vlaječky: 🇨🇿 je zvýrazněná, 🇬🇧 přepne na anglickou verzi. Vpravo je modré tlačítko **Návod**, které otevře tenhle návod přímo v editoru, i s obrázky.
 
-Pod čarou jsou záložky, ve kterých hru stavíš: **Místnosti, Předměty, Podmínky**, příkazy **Vzít, Položit, Použít, Otevři, Zavři, Dej**, pak **Kódy a hesla**, dál **Seznam příkazů** a nakonec **Hrát**.
+Pod čarou jsou záložky, ve kterých hru stavíš: **Místnosti, Předměty, Podmínky**, příkazy **Vzít, Položit, Použít, Otevři, Zavři, Dej, Mluv**, pak **Kódy a hesla**, dál **Seznam příkazů** a nakonec **Hrát**.
 
 <img src="docs/img/01_hlavni.png" alt="Horní část editoru" width="380">
 
@@ -139,7 +139,9 @@ Tip: pojmenovávej příznaky podle předmětu a stavu (`dve0` zamčené, `dve1`
 
 ## Akce u příkazů a přesuny předmětů
 
-Záložky **Vzít, Položit, Použít, Otevři, Zavři a Dej** určují, co se stane, když hráč příkaz použije na předmět. Akce jsou seskupené podle předmětu. Ve Vzít, Položit a Dej jsou jen nositelné předměty.
+Záložky **Vzít, Položit, Použít, Otevři, Zavři, Dej a Mluv** určují, co se stane, když hráč příkaz použije na předmět. Akce jsou seskupené podle předmětu. Ve Vzít, Položit a Dej jsou jen nositelné předměty.
+
+**Mluv** funguje stejně jako Dej, jen místo předmětu vybereš postavu. Postava je statický i nositelný předmět (strážce, papoušek). Hráč píše `MLUV STRAZ` nebo `MLUV SE STRAZI`. Když postava nemá žádnou akci, hra odpoví ODPOVEDI SE NEDOCKAS. Když postava v místnosti ani u hráče není, odpoví NIKDO TAKOVY TU NENI., a bez jména S KYM MAM MLUVIT? Hra přeskočí slovo SE a zkusí jméno i bez jednoho nebo dvou posledních písmen, takže STRAZI najde STRAZ. Tvary, které se mění víc (PAPOUSKEM), nepozná.
 
 Každá akce má:
 
@@ -208,6 +210,7 @@ Záložka **Seznam příkazů** ukazuje všechny příkazy, kterým hra rozumí.
 | POMOC | HELP |
 | ZADEJ KOD | ZADEJ |
 | REKNI | |
+| MLUV | |
 
 Po rozkliknutí máš pět políček „další výraz“. Do každého napiš jedno slovo bez háčků, třeba u DEJ `PODEJ` a `VENUJ`, u SITUACE `CEKEJ`. Takové slovo dělá přesně totéž co hlavní příkaz.
 
