@@ -158,6 +158,17 @@ TMI = $AA32
 TMN = $AA33
 ; stav odpoctu: $AA40+i (0 ceka, 1-254 zbyva tahu, 255 hotovo)
 CDBUF = $AA10
+; tma mistnosti
+DARK = $AA34
+DKMASK = $AA35
+DKCNT = $AA36
+DKST = $AA37
+DKY = $AA38
+DKTL = $AA39
+DKTH = $AA3A
+DKCUR = $AA3B
+DKSI = $AA3C
+DKSN = $AA3D
 
         .ORG $2000
 START:  LDA #1
@@ -385,7 +396,17 @@ DOTAKE: LDA NLEN
         STA PTRH
         JSR PRSTR
         JMP NEWLINE
-TK0:    LDA #0
+TK0:    JSR DARKCK
+        LDA #4
+        JSR DKSHOW
+        BNE TK0A
+        LDA #<M_DARK
+        STA PTR
+        LDA #>M_DARK
+        STA PTRH
+        JSR PRSTR
+        JMP NEWLINE
+TK0A:   LDA #0
         STA ITI
 TK1:    LDA ITI
         CMP NITEMS
@@ -520,14 +541,26 @@ LOOK:   JSR ROOMREC
         STA PTRH
         JSR PRSTR
         JSR NEWLINE
-LKNONM: JSR ROOMTEXT
+LKNONM: JSR DARKCK
+        LDA DARK
+        BEQ LKLT
+        LDA DKTL
+        STA PTR
+        LDA DKTH
+        STA PTRH
+        JSR PRSTR
+        JSR NEWLINE
+        LDA DKMASK
+        AND #1
+        BEQ LKBL
+LKLT:   JSR ROOMTEXT
         LDA CHOSL
         STA PTR
         LDA CHOSH
         STA PTRH
         JSR PRSTR
         JSR NEWLINE
-        JSR NEWLINE
+LKBL:   JSR NEWLINE
         JSR ROOMREC
         LDY #13
         LDA (RP),Y
@@ -536,19 +569,121 @@ LKNONM: JSR ROOMTEXT
         BNE LKDIE
         JMP WIN
 LKDIE:  JMP DEATH
-LKALIV: LDA CHML
+LKALIV: LDA #1
+        JSR DKSHOW
+        BEQ LKA2
+        LDA CHML
         STA CP2L
         LDA CHMH
         STA CP2H
         JSR RMOVE2
+LKA2:   LDA #8
+        JSR DKSHOW
+        BEQ LKA3
         JSR LOOKEX
+LKA3:   LDA #2
+        JSR DKSHOW
+        BEQ LKA4
         LDA #1
         STA LKPASS
         JSR LKLIST
+LKA4:   LDA #4
+        JSR DKSHOW
+        BEQ LKA5
         LDA #0
         STA LKPASS
         JSR LKLIST
-        JMP NEWLINE
+LKA5:   JMP NEWLINE
+; DKSHOW: A = bit masky (1 popis, 2 stoji zde, 4 vidis zde, 8 smery); A<>0 kdyz se ma vypsat
+DKSHOW: LDX DARK
+        BEQ DKSY
+        AND DKMASK
+        RTS
+DKSY:   LDA #1
+        RTS
+; DARKCK: DARK=1 kdyz je mistnost tmava a zadny predmet ji nerusi
+; zaznam tmy (mistnost +40/41): 0 maska, 1/2 text, 3 pocet svetel, pak dvojice (predmet, stav 0 = jakykoli)
+DARKCK: LDA #0
+        STA DARK
+        JSR ROOMREC
+        LDY #41
+        LDA (RP),Y
+        BNE DK0
+        RTS
+DK0:    STA CDPH
+        DEY
+        LDA (RP),Y
+        STA CDP
+        LDY #0
+        LDA (CDP),Y
+        STA DKMASK
+        INY
+        LDA (CDP),Y
+        STA DKTL
+        INY
+        LDA (CDP),Y
+        STA DKTH
+        INY
+        LDA (CDP),Y
+        STA DKCNT
+        LDA #4
+        STA DKY
+DKL:    LDA DKCNT
+        BEQ DKON
+        LDY DKY
+        LDA (CDP),Y
+        JSR ILOC
+        CMP #255
+        BEQ DKIN
+        CMP CUR
+        BNE DKNX
+DKIN:   LDY DKY
+        INY
+        LDA (CDP),Y
+        BEQ DKLIT
+        STA DKST
+        JSR CURST
+        CMP DKST
+        BEQ DKLIT
+DKNX:   INC DKY
+        INC DKY
+        DEC DKCNT
+        JMP DKL
+DKON:   LDA #1
+        STA DARK
+DKLIT:  RTS
+; CURST: A = aktualni stav predmetu ITPL (posledni stav s nastavenym priznakem, 0 = zakladni)
+CURST:  LDA #0
+        STA DKCUR
+        LDY #9
+        LDA (ITPL),Y
+        BEQ CUX
+        STA DKSN
+        LDY #10
+        LDA (ITPL),Y
+        STA SPTR
+        INY
+        LDA (ITPL),Y
+        STA SPTRH
+        LDA #1
+        STA DKSI
+CU1:    LDY #0
+        LDA (SPTR),Y
+        JSR FLGTST
+        BEQ CU2
+        LDA DKSI
+        STA DKCUR
+CU2:    LDA SPTR
+        CLC
+        ADC #5
+        STA SPTR
+        BCC CU3
+        INC SPTRH
+CU3:    INC DKSI
+        DEC DKSN
+        BNE CU1
+CUX:    LDA DKCUR
+        RTS
 LKLIST: LDA #0
         STA FLAG
         STA ITI
@@ -3509,6 +3644,7 @@ M_SNONE: .BYTE "NIKDO TI NEODPOVEDEL.",0
 M_COK:  .BYTE "SPRAVNE.",0
 M_EXITS: .BYTE "MOZNE SMERY: ",0
 M_NONE: .BYTE "NIKAM.",0
+M_DARK: .BYTE "VE TME NIC NENAJDES.",0
 M_NIC:  .BYTE "NIC.",0
 M_STAT: .BYTE "TOHLE SE NEDA VZIT.",0
 ENG2END:

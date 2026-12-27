@@ -21,6 +21,7 @@ Novinky podle data, nejnovější nahoře. Rozklikni datum a uvidíš všechny v
 <details markdown="1">
 <summary>27. 12. 2026</summary>
 
+- **ver. 1.175 (EN 1.12):** Tma u místnosti, světlo z předmětů (viz [Místnosti a směry](#místnosti-a-směry)).
 - **ver. 1.174 (EN 1.11):** kapitola Novinky v návodu v editoru je zvýrazněná červeně.
 - **ver. 1.173 (EN 1.10):** kapitola Novinky v návodu.
 - **ver. 1.172 (EN 1.09):** záložka [Postavy](#postavy) (řádek STOJI ZDE, postava ve více místnostech, pohyblivé postavy), záložka [Odpočty a počítání tahů](#odpočty-a-počítání-tahů) (omezený počet tahů po spuštění, příkaz TAHY, počet tahů na konci hry), engine ve dvou částech a víc místa pro další funkce.
@@ -122,6 +123,13 @@ Každá místnost má:
 - **+ Další popisek:** jiný text místnosti, který platí jen za určitých podmínek. Když podmínky platí, nahradí základní popis. Platí poslední popisek v seznamu, jehož podmínky jsou splněné. Další popisek může mít i **Přesuny předmětů** (třeba po rozsvícení se v místnosti objeví bedna).
 - **Smrt:** hráč po vstupu do místnosti zemře. Hra vypíše popis místnosti, prázdný řádek, KONEC HRY a STISKNI KLAVESU. Po stisku klávesy začne nová hra od začátku: hráč je ve startovní místnosti, předměty jsou na původních místech a podmínky jsou vynulované.
 - **Výhra:** hráč po vstupu do místnosti vyhraje. Do popisu místnosti napiš gratulaci. Hra ji vypíše, pod ni prázdný řádek, VYHRAL JSI! a STISKNI KLAVESU, a pak začne nová hra. Smrt a Výhra se vylučují: když zaškrtneš jednu, druhá se odškrtne.
+- **Tma:** v místnosti je tma a bez světla hráč nic nevidí. Po zaškrtnutí se otevře panel:
+  - **Popis ve tmě:** co hra vypíše místo popisu, třeba „JE TU TMA, CITIS VLHKY VZDUCH.“. Když ho nevyplníš, vypíše JE TU TMA.
+  - **Ve tmě vypsat:** Popis, Stojí zde, Vidíš zde, Můžeš jít. Co nezaškrtneš, to se ve tmě nevypíše. Třeba jen Můžeš jít: hráč uvidí text tmy a směry.
+  - **Ruší tmu:** tlačítkem **+ Předmět** přidáš předmět, který svítí, a vedle vybereš jeho stav. Třeba LOUC ve stavu „1: HORICI LOUC“ svítí, jen když je zapálená; „jakýkoli stav“ svítí vždy. Stačí kterýkoli předmět ze seznamu, když ho má hráč u sebe nebo leží v místnosti. Nová tmavá místnost převezme předměty z předchozí tmavé místnosti.
+  - Ve tmě bez zaškrtnutého Vidíš zde nejde nic vzít: hra odpoví VE TME NIC NENAJDES. Odejít z místnosti jde vždy. Se světlem se místnost vypíše normálně.
+
+  <img src="docs/img/13_tma.png" alt="Tmavá místnost: popis ve tmě, co vypsat a louč, která ruší tmu" width="380">
 
 **Směry** jsou sever, jih, východ, západ, nahoru a dolů. U každého směru nastavíš:
 

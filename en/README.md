@@ -19,6 +19,7 @@ News by date, newest first. Open a date to see all versions from that day.
 <details markdown="1">
 <summary>27 December 2026</summary>
 
+- **ver. 1.12 (CZ 1.175):** Dark rooms, light from items (see [Rooms and exits](#rooms-and-exits)).
 - **ver. 1.11 (CZ 1.174):** the What's new chapter in the in-editor guide is highlighted in red.
 - **ver. 1.10 (CZ 1.173):** the What's new chapter in the guide.
 - **ver. 1.09 (CZ 1.172):** the [Characters](#characters) tab (STANDING HERE line, a character in several rooms, moving characters), the [Countdowns and move counting](#countdowns-and-move-counting) tab (a limited number of moves once started, the MOVES command, the number of moves at the end of the game), the engine in two parts with more room for new features.
@@ -120,6 +121,13 @@ Every room has:
 - **+ Another description:** a different room text that applies only under certain conditions. When its conditions are met, it replaces the basic description. The last description in the list whose conditions are met wins. Another description can also have **Item moves** (e.g. a crate appears once the light is on).
 - **Death:** the player dies on entering the room. The game prints the room description, an empty line, GAME OVER and PRESS A KEY. After a key press a new game starts from the beginning: the player is in the start room, items are back in place and conditions are reset.
 - **Win:** the player wins on entering the room. Write a congratulation into the room description. The game prints it, then an empty line, YOU WIN! and PRESS A KEY, and a new game starts. Death and Win exclude each other: ticking one unticks the other.
+- **Dark:** the room is dark and without light the player sees nothing. Ticking it opens a panel:
+  - **Description in the dark:** what the game prints instead of the description, e.g. "IT IS DARK, YOU FEEL DAMP AIR.". If you leave it empty, it prints IT IS DARK HERE.
+  - **Show in the dark:** Description, Standing here, You see, Exits. Whatever you leave unticked is not printed in the dark. For example only Exits: the player sees the dark text and the exits.
+  - **Removes the dark:** with **+ Item** you add an item that gives light and choose its state next to it. For example TORCH in state "1: BURNING TORCH" lights only when it burns; "any state" always lights. Any one item from the list is enough, when the player carries it or it lies in the room. A new dark room takes the items from the previous dark room.
+  - In the dark without You see ticked nothing can be taken: the game answers YOU FIND NOTHING IN THE DARK. Leaving the room always works. With light the room is printed normally.
+
+  <img src="../docs/img/en/13_dark.png" alt="Dark room: description in the dark, what to show and the torch that removes the dark" width="380">
 
 The **Exits** are north, south, east, west, up and down. For each exit you set:
 
